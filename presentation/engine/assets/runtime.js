@@ -154,7 +154,7 @@
     const emit = (name) => (listeners[name] || []).forEach((f) => f());
     let cur = -1, trans = null, auto = false, black = 0, blackT = 0, last = 0, frozen = false;
 
-    const api = { W, H, theme, view, mouse, text, ease, clamp, mix, damp, audio, font: (r, s) => font(theme, r, s) };
+    const api = { W, H, theme, view, mouse, text, ease, clamp, mix, damp, audio, portrait: false, font: (r, s) => font(theme, r, s) };
     const S = scenes.map((def, i) => {
       const n = def.beats.length;
       const s = {
@@ -189,9 +189,16 @@
       const c = target.getContext("2d");
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.fillStyle = sc.def.bg || theme.bg; c.fillRect(0, 0, target.width, target.height);
-      const k = target.width / view.w;
-      c.setTransform(k, 0, 0, k, -view.x0 * k, -view.y0 * k);
-      inst(sc).draw && sc.inst.draw(c, sc.s, api);
+      if (api.portrait && inst(sc).drawPortrait) {
+        // portrait window (the vertical cut): the scene draws on its own 1080x1920 box, centred
+        const k = Math.min(target.width / 1080, target.height / 1920);
+        c.setTransform(k, 0, 0, k, (target.width - 1080 * k) / 2, (target.height - 1920 * k) / 2);
+        sc.inst.drawPortrait(c, sc.s, api);
+      } else {
+        const k = target.width / view.w;
+        c.setTransform(k, 0, 0, k, -view.x0 * k, -view.y0 * k);
+        inst(sc).draw && sc.inst.draw(c, sc.s, api);
+      }
       c.setTransform(1, 0, 0, 1, 0, 0);
     }
 
@@ -251,6 +258,9 @@
         frozen = true; deck.jump(id, beat);
         const sc = S[cur], d = sc.def.beats[beat];
         sc.s.since[beat] = (d.delay || 0) + Math.min(t, d.dur);
+        // scene clock as if every earlier beat had played its full length and hold: same t, same frame
+        sc.s.t = t;
+        for (let b = 0; b < beat; b++) { const e = sc.def.beats[b]; sc.s.t += (e.delay || 0) + e.dur + (e.hold ?? 3); }
         for (let i = 0; i < sc.s.n; i++) sc.s.p[i] = clamp((sc.s.since[i] - (sc.def.beats[i].delay || 0)) / sc.def.beats[i].dur);
         draw();
       },
@@ -269,6 +279,7 @@
       view.scale = s; view.w = cw / s; view.h = ch / s;
       view.x0 = (W - view.w) / 2; view.y0 = (H - view.h) / 2; view.x1 = view.x0 + view.w; view.y1 = view.y0 + view.h;
       view.px = view.w / pw; // one device pixel in stage units
+      api.portrait = ch > cw; // scenes may offer drawPortrait for tall windows
       for (const o of off) { o.width = pw; o.height = ph; }
       S.forEach((sc) => sc.inst && sc.inst.resize && sc.inst.resize(view));
     }
@@ -337,6 +348,8 @@
     canvas.addEventListener("contextmenu", (e) => { e.preventDefault(); deck.back(); });
 
     deck.start = async (id, beat = 0) => {
+      // canvas text does not trigger a font load, so load every theme face before the first frame
+      if (document.fonts && document.fonts.load) await Promise.all(Object.keys(theme.fonts).map((r) => document.fonts.load(font(theme, r, 48)).catch(() => {})));
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
       resize(); addEventListener("resize", resize);
       const i = Math.max(0, S.findIndex((x) => x.def.id === id));
@@ -438,7 +451,7 @@
     presenter(deck, ui);
     // ?seek=scene,beat,seconds renders one frozen frame: stills, thumbnails, visual tests
     const seek = new URLSearchParams(location.search).get("seek");
-    if (seek) { const [sid, b, t] = seek.split(","); deck.seek(sid, +b || 0, +t || 99); }
+    if (seek) { const [sid, b, t] = seek.split(","); deck.seek(sid, +b || 0, t === undefined || t === "" || isNaN(+t) ? 99 : +t); }
     window.ready = true;
     return deck;
   }

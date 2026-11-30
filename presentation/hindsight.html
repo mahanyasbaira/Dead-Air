@@ -189,7 +189,7 @@ body.idle{cursor:none}
     const emit = (name) => (listeners[name] || []).forEach((f) => f());
     let cur = -1, trans = null, auto = false, black = 0, blackT = 0, last = 0, frozen = false;
 
-    const api = { W, H, theme, view, mouse, text, ease, clamp, mix, damp, audio, font: (r, s) => font(theme, r, s) };
+    const api = { W, H, theme, view, mouse, text, ease, clamp, mix, damp, audio, portrait: false, font: (r, s) => font(theme, r, s) };
     const S = scenes.map((def, i) => {
       const n = def.beats.length;
       const s = {
@@ -224,9 +224,16 @@ body.idle{cursor:none}
       const c = target.getContext("2d");
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.fillStyle = sc.def.bg || theme.bg; c.fillRect(0, 0, target.width, target.height);
-      const k = target.width / view.w;
-      c.setTransform(k, 0, 0, k, -view.x0 * k, -view.y0 * k);
-      inst(sc).draw && sc.inst.draw(c, sc.s, api);
+      if (api.portrait && inst(sc).drawPortrait) {
+        // portrait window (the vertical cut): the scene draws on its own 1080x1920 box, centred
+        const k = Math.min(target.width / 1080, target.height / 1920);
+        c.setTransform(k, 0, 0, k, (target.width - 1080 * k) / 2, (target.height - 1920 * k) / 2);
+        sc.inst.drawPortrait(c, sc.s, api);
+      } else {
+        const k = target.width / view.w;
+        c.setTransform(k, 0, 0, k, -view.x0 * k, -view.y0 * k);
+        inst(sc).draw && sc.inst.draw(c, sc.s, api);
+      }
       c.setTransform(1, 0, 0, 1, 0, 0);
     }
 
@@ -286,6 +293,9 @@ body.idle{cursor:none}
         frozen = true; deck.jump(id, beat);
         const sc = S[cur], d = sc.def.beats[beat];
         sc.s.since[beat] = (d.delay || 0) + Math.min(t, d.dur);
+        // scene clock as if every earlier beat had played its full length and hold: same t, same frame
+        sc.s.t = t;
+        for (let b = 0; b < beat; b++) { const e = sc.def.beats[b]; sc.s.t += (e.delay || 0) + e.dur + (e.hold ?? 3); }
         for (let i = 0; i < sc.s.n; i++) sc.s.p[i] = clamp((sc.s.since[i] - (sc.def.beats[i].delay || 0)) / sc.def.beats[i].dur);
         draw();
       },
@@ -304,6 +314,7 @@ body.idle{cursor:none}
       view.scale = s; view.w = cw / s; view.h = ch / s;
       view.x0 = (W - view.w) / 2; view.y0 = (H - view.h) / 2; view.x1 = view.x0 + view.w; view.y1 = view.y0 + view.h;
       view.px = view.w / pw; // one device pixel in stage units
+      api.portrait = ch > cw; // scenes may offer drawPortrait for tall windows
       for (const o of off) { o.width = pw; o.height = ph; }
       S.forEach((sc) => sc.inst && sc.inst.resize && sc.inst.resize(view));
     }
@@ -372,6 +383,8 @@ body.idle{cursor:none}
     canvas.addEventListener("contextmenu", (e) => { e.preventDefault(); deck.back(); });
 
     deck.start = async (id, beat = 0) => {
+      // canvas text does not trigger a font load, so load every theme face before the first frame
+      if (document.fonts && document.fonts.load) await Promise.all(Object.keys(theme.fonts).map((r) => document.fonts.load(font(theme, r, 48)).catch(() => {})));
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
       resize(); addEventListener("resize", resize);
       const i = Math.max(0, S.findIndex((x) => x.def.id === id));
@@ -473,7 +486,7 @@ body.idle{cursor:none}
     presenter(deck, ui);
     // ?seek=scene,beat,seconds renders one frozen frame: stills, thumbnails, visual tests
     const seek = new URLSearchParams(location.search).get("seek");
-    if (seek) { const [sid, b, t] = seek.split(","); deck.seek(sid, +b || 0, +t || 99); }
+    if (seek) { const [sid, b, t] = seek.split(","); deck.seek(sid, +b || 0, t === undefined || t === "" || isNaN(+t) ? 99 : +t); }
     window.ready = true;
     return deck;
   }
@@ -527,22 +540,23 @@ window.DECK = (function () {
   const BUSY = { from: 22 * 60 + 45, to: 23 * 60 + 40, what: "In 312" };
 
   function drawLanes(A, g, s, o) {
-    const { x0, x1, y0, gap, axisK, evK, lossK, compact } = o;
+    const { x0, x1, y0, gap, axisK, evK, lossK, compact } = o, ls = o.ls || 1;
     for (let i = 0; i < LANES.length; i++) {
       const y = y0 + i * gap;
       line(g, x0, y, x0 + (x1 - x0) * axisK, y, i === 0 ? C.ink : C.rule, i === 0 ? 2 : 1.5);
-      label(A, g, LANES[i], x0 - 30, y - 15, { align: "right", color: i === 0 ? C.ink : C.grey, alpha: axisK });
+      label(A, g, LANES[i], x0 - 30, y - 15 * ls, { align: "right", size: 26 * ls, color: i === 0 ? C.ink : C.grey, alpha: axisK });
     }
     for (let h = T0; h <= T1; h += 60) {
       const x = tx(h, x0, x1);
-      label(A, g, clock(h), x, y0 + gap * (LANES.length - 1) + 44, { align: "center", size: 22, alpha: axisK });
+      // event labels hang under their lane, so the hours sit below the lowest one
+      label(A, g, clock(h), x, y0 + gap * (LANES.length - 1) + (compact ? 44 : 76) * ls, { align: "center", size: 22 * ls, alpha: axisK });
     }
     // you are busy: a filled bar on your lane
     const bk = evK(1.5, 3.5);
     if (bk > 0) {
       const bx0 = tx(BUSY.from, x0, x1), bx1 = tx(BUSY.to, x0, x1);
       g.fillStyle = C.ink; g.fillRect(bx0, y0 - 9, (bx1 - bx0) * bk, 18);
-      if (!compact) label(A, g, BUSY.what, bx0, y0 - 56, { color: C.ink, alpha: bk });
+      if (!compact) label(A, g, BUSY.what, bx0, y0 - 56 * ls, { size: 26 * ls, color: C.ink, alpha: bk });
     }
     EVENTS.forEach((e, i) => {
       const x = tx(e.at, x0, x1), y = y0 + e.lane * gap;
@@ -554,10 +568,144 @@ window.DECK = (function () {
       const reach = e.reached ? 1 : 0.55;
       line(g, x, y, x, mix(y, y0, Math.min(k, reach)), color, 2.5, e.reached ? null : [2, 0]);
       if (e.reached && k >= 1) dot(g, x, y0, 7, C.ink);
-      if (!compact) label(A, g, e.what, x + 16, y + 14, { size: 24, color: e.reached ? C.grey : C.loss, alpha: Math.min(1, k * 2) });
+      if (!compact) label(A, g, e.what, x + 16, y + 14, { size: 24 * ls, color: e.reached ? C.grey : C.loss, alpha: Math.min(1, k * 2) });
     });
   }
   const mix = (a, b, t) => a + (b - a) * t;
+
+  /* the same night for the vertical cut: one column per lane, time flowing down */
+  const COLS = [260, 460, 660, 860];
+  const ty = (min, y0, y1) => y0 + ((min - T0) / (T1 - T0)) * (y1 - y0);
+  function drawLanesV(A, g, s, o) {
+    const { y0, y1, axisK, evK, lossK, compact } = o;
+    COLS.forEach((x, i) => {
+      line(g, x, y0, x, y0 + (y1 - y0) * axisK, i === 0 ? C.ink : C.rule, i === 0 ? 2 : 1.5);
+      label(A, g, LANES[i], x, y0 - 56, { align: "center", size: 30, color: i === 0 ? C.ink : C.grey, alpha: axisK });
+    });
+    for (let h = T0; h <= T1; h += 60) label(A, g, clock(h), COLS[0] - 30, ty(h, y0, y1) - 14, { align: "right", size: 26, alpha: axisK });
+    const bk = evK(1.5, 3.5);
+    if (bk > 0) {
+      const b0 = ty(BUSY.from, y0, y1), b1 = ty(BUSY.to, y0, y1);
+      g.fillStyle = C.ink; g.fillRect(COLS[0] - 9, b0, 18, (b1 - b0) * bk);
+      if (!compact) label(A, g, BUSY.what, COLS[0] + 24, b0 + 24, { size: 30, color: C.ink, alpha: bk });
+    }
+    EVENTS.forEach((e, i) => {
+      const x = COLS[e.lane], y = ty(e.at, y0, y1);
+      const k = e.reached ? evK(i * 1.1, i * 1.1 + 1.2) : lossK;
+      if (k <= 0) return;
+      const color = e.reached ? C.ink : C.loss;
+      square(g, x, y, 9, color);
+      const reach = e.reached ? 1 : 0.55;
+      line(g, x, y, mix(x, COLS[0], Math.min(k, reach)), y, color, 2.5);
+      if (e.reached && k >= 1) dot(g, COLS[0], y, 8, C.ink);
+      // labels sit above their signal, to the right of the square, except on the last column
+      const last = e.lane === COLS.length - 1;
+      if (compact) return;
+      // a paper knock-out behind the label, so a lane rule it crosses never runs through the letters
+      const lx = last ? x - 18 : x + 18, ly = y - 44;
+      g.font = A.font("mono", 28); const w = g.measureText(e.what).width;
+      g.fillStyle = C.paper; g.fillRect(last ? lx - w - 6 : lx - 6, ly - 4, w + 12, 36);
+      label(A, g, e.what, lx, ly, { size: 28, align: last ? "right" : "left", color: e.reached ? C.grey : C.loss, alpha: Math.min(1, k * 2) });
+    });
+  }
+
+  /* shot 2 of video/SHOTS.md says this sentence; the cold open shows it word for word */
+  /* the stop-hook story: the fix made the suite pass again (docs/KIRO-USAGE.md); the 1,060 total came later */
+  const FIXED = "✓ fixed · all tests pass";
+  const PROBLEM = "New RAs face their first duty night with no rehearsal, and learn only afterwards what they missed.";
+
+  /* Shot 7: every number here is read from a file in this repository; the source is printed under it.
+     - 1,060 tests and the per-package counts: `pnpm test`, recorded in docs/RESULTS.md ("Final task audit").
+     - 6 specs: the folders in .kiro/specs/. 5 hooks: the files in .kiro/hooks/.
+     TODO beats: `value: null` keeps a beat out of the deck entirely. Fill one only when a committed file
+     proves it, and put that file in `source`. */
+  const NUMBERS = {
+    tests: { value: "1,060", label: "tests pass", detail: "kit 280 · Night Desk 269 · Dead Air 454 · tooling 57", source: "pnpm test · docs/RESULTS.md" },
+    specs: { value: "6", label: "specs", source: ".kiro/specs/" },
+    hooks: { value: "5", label: "hooks", source: ".kiro/hooks/" },
+    // TODO: the two-device sound test (signal-chain C3). Example shape: { value: "9 of 10", label: "messages across a room", source: "docs/RESULTS.md" }
+    device: { todo: true, value: null, label: "", source: "" },
+    // TODO: RA practice sessions and one quote. Example shape: { value: "4", label: "RAs played a night", quote: "", source: "docs/RESULTS.md" }
+    ra: { todo: true, value: null, label: "", quote: "", source: "" },
+  };
+  function numbersScene() {
+    const beats = [], notes = [], at = {};
+    const add = (key, beat, note) => { if (NUMBERS[key].value == null) return; at[key] = beats.length; beats.push(beat); notes.push(note); };
+    add("tests", { dur: 3, hold: 5 }, "One thousand and sixty tests, every one passing, across the kit and both apps.");
+    add("specs", { dur: 2.5, hold: 9.5 }, "Six specs and five hooks. Those are the files in the repository, not an estimate.");
+    add("device", { dur: 2.5, hold: 5 }, "TODO: the two-device result, once it has been run and recorded.");
+    add("ra", { dur: 2.5, hold: 6 }, "TODO: the RA sessions and one quote, once they have happened and are recorded.");
+    const k = (s, key, t0, t1, f) => (at[key] == null ? 0 : s.k(at[key], t0, t1, f));
+    const big = (A, g, n, x, y, kk, size) => {
+      A.text(g, n.value, { x, y, size, role: "textMed", color: C.ink, reveal: kk });
+      return y + size * 1.05;
+    };
+    return {
+      id: "numbers", title: "The numbers", enterWith: "fade", beats, notes,
+      create(A) {
+        return {
+          // vertical cut, 1080x1920
+          drawPortrait(g, s) {
+            A.text(g, "What the repository records", { x: 80, y: 160, size: 40, color: C.grey, reveal: k(s, "tests", 0, 1) });
+            const kt = k(s, "tests", 0.2, 1.6, A.ease.out3);
+            if (kt > 0) {
+              const t = NUMBERS.tests;
+              big(A, g, t, 70, 240, kt, 240);
+              A.text(g, t.label, { x: 80, y: 520, size: 60, role: "textMed", reveal: k(s, "tests", 0.6, 2) });
+              A.text(g, t.detail.replace(" · Dead Air", "\nDead Air"), { x: 80, y: 630, size: 30, role: "mono", color: C.grey, maxWidth: 920, leading: 1.4, reveal: k(s, "tests", 1.2, 2.6) });
+              label(A, g, t.source, 80, 740, { size: 24, color: C.grey, alpha: k(s, "tests", 1.6, 3) });
+            }
+            line(g, 80, 830, 80 + 920 * k(s, "specs", 0, 1.2), 830, C.rule, 1.5);
+            const row = ["specs", "hooks", "device"].filter((key) => NUMBERS[key].value != null);
+            row.forEach((key, i) => {
+              const n = NUMBERS[key], beat = key === "hooks" ? "specs" : key, lag = key === "hooks" ? 0.4 : 0;
+              const kk = k(s, beat, 0.2 + lag, 1.6 + lag, A.ease.out3);
+              if (kk <= 0) return;
+              const x = 80 + (i % 2) * 480, y = 880 + Math.floor(i / 2) * 400;
+              big(A, g, n, x - 6, y, kk, 150);
+              A.text(g, n.label, { x, y: y + 170, size: 40, role: "textMed", maxWidth: 440, alpha: kk });
+              label(A, g, n.source, x, y + 230, { size: 24, alpha: kk });
+            });
+            const n = NUMBERS.ra, kr = k(s, "ra", 0, 1.6);
+            if (n.value != null && kr > 0) {
+              A.text(g, `${n.value} ${n.label}${n.quote ? ` · “${n.quote}”` : ""}`, { x: 80, y: 1680, size: 34, maxWidth: 920, reveal: kr });
+              label(A, g, n.source, 80, 1840, { size: 24, alpha: kr });
+            }
+          },
+          draw(g, s) {
+            A.text(g, "What the repository records", { x: 160, y: 110, size: 40, color: C.grey, reveal: k(s, "tests", 0, 1) });
+            // tests: one large row
+            const kt = k(s, "tests", 0.2, 1.6, A.ease.out3);
+            if (kt > 0) {
+              const t = NUMBERS.tests;
+              big(A, g, t, 150, 190, kt, 240);
+              A.text(g, t.label, { x: 860, y: 338, size: 60, role: "textMed", reveal: k(s, "tests", 0.6, 2) });
+              A.text(g, t.detail, { x: 160, y: 470, size: 30, role: "mono", color: C.grey, reveal: k(s, "tests", 1.2, 2.6) });
+              label(A, g, t.source, 160, 524, { size: 22, color: C.grey, alpha: k(s, "tests", 1.6, 3) });
+            }
+            // second row: specs, hooks, then the device result once it exists
+            const row = ["specs", "hooks", "device"].filter((key) => NUMBERS[key].value != null);
+            line(g, 160, 600, 160 + 1600 * k(s, "specs", 0, 1.2), 600, C.rule, 1.5);
+            row.forEach((key, i) => {
+              const n = NUMBERS[key], beat = key === "hooks" ? "specs" : key, lag = key === "hooks" ? 0.4 : 0;
+              const kk = k(s, beat, 0.2 + lag, 1.6 + lag, A.ease.out3);
+              if (kk <= 0) return;
+              const x = 160 + i * 560;
+              big(A, g, n, x - 6, 640, kk, 150);
+              A.text(g, n.label, { x, y: 810, size: 40, role: "textMed", maxWidth: 500, alpha: kk });
+              label(A, g, n.source, x, 870, { size: 22, alpha: kk });
+            });
+            // RA sessions: a sentence and a quote along the bottom, once they exist
+            const n = NUMBERS.ra, kr = k(s, "ra", 0, 1.6);
+            if (n.value != null && kr > 0) {
+              A.text(g, `${n.value} ${n.label}${n.quote ? ` · “${n.quote}”` : ""}`, { x: 160, y: 950, size: 34, maxWidth: 1600, reveal: kr });
+              label(A, g, n.source, 160, 1000, { size: 22, alpha: kr });
+            }
+          },
+        };
+      },
+    };
+  }
 
   const scenes = [
     /* 1. Cold open: a dull training slide. A message arrives in the corner and leaves unanswered. */
@@ -567,10 +715,39 @@ window.DECK = (function () {
       notes: [
         "Duty night training. Here is the agenda.\n(Read it flatly. Let the slide be boring.)",
         "Introduction, policies, scenarios, questions.\n(Keep reading the bullets. Do not look at the corner.)",
-        "Did anyone see the message in the corner? It asked for help and then it was gone. That is a duty night: things arrive while you are busy, and nobody tells you what you missed.",
+        "Did anyone see the message in the corner? It asked for help and then it was gone. New RAs face their first duty night with no rehearsal, and learn only afterwards what they missed.",
+        // the same problem sentence as shot 2 in video/SHOTS.md; keep them identical
       ],
       create(A) {
         return {
+          // vertical cut, 1080x1920: the same slide, set for a tall screen
+          drawPortrait(g, s) {
+            const drain = s.k(2, 0, 1.4);
+            g.globalAlpha = 1 - drain;
+            g.fillStyle = "#1f4e79"; g.fillRect(0, 0, 1080, 260);
+            A.text(g, "Duty Night Training", { x: 80, y: 120, size: 72, role: "arialBold", color: "#ffffff" });
+            const bullets = ["Introduction", "Residence life policies", "Scenarios and procedures", "Questions"];
+            bullets.forEach((b, i) => {
+              A.text(g, "•  " + b, { x: 100, y: 420 + i * 130, size: 56, role: "arial", color: "#222222", reveal: s.k(0, 0, 0.5, A.ease.lin) });
+            });
+            g.fillStyle = "#1f4e79"; g.fillRect(0, 1800, 1080, 120);
+            A.text(g, "Residential Education  |  Fall Training  |  Slide 2", { x: 80, y: 1842, size: 26, role: "arial", color: "#ffffff" });
+            const inK = s.k(1, 0.6, 1.4, A.ease.out3), outK = s.k(1, 4.2, 5.6);
+            const a = inK * (1 - outK);
+            if (a > 0) {
+              g.save(); g.globalAlpha = a * (1 - drain);
+              const x = 520 + (1 - inK) * 560, y = 1440;
+              g.fillStyle = "rgba(30,30,30,.92)"; g.beginPath(); g.roundRect(x, y, 480, 210, 26); g.fill();
+              A.text(g, "206 · 11:18 pm", { x: x + 32, y: y + 30, size: 30, role: "textMed", color: "#bdbdbd" });
+              A.text(g, "can someone come up? it's getting bad in here", { x: x + 32, y: y + 80, size: 34, role: "text", color: "#ffffff", maxWidth: 420, leading: 1.2 });
+              g.restore();
+            }
+            g.globalAlpha = 1;
+            if (drain > 0) {
+              A.text(g, "Did you see it?", { x: 540, y: 640, size: 120, role: "textMed", align: "center", color: C.ink, reveal: s.k(2, 0.6, 2.2) });
+              A.text(g, PROBLEM, { x: 540, y: 880, size: 52, align: "center", color: C.grey, maxWidth: 900, leading: 1.3, reveal: s.k(2, 1.8, 3.6) });
+            }
+          },
           draw(g, s) {
             const drain = s.k(2, 0, 1.4);
             g.globalAlpha = 1 - drain;
@@ -598,7 +775,7 @@ window.DECK = (function () {
             g.globalAlpha = 1;
             if (drain > 0) {
               A.text(g, "Did you see it?", { x: 960, y: 420, size: 150, role: "textMed", align: "center", color: C.ink, reveal: s.k(2, 0.6, 2.2) });
-              A.text(g, "On a real duty night, nobody tells you what you missed.", { x: 960, y: 640, size: 44, align: "center", color: C.grey, reveal: s.k(2, 1.8, 3.6) });
+              A.text(g, PROBLEM.replace(", and ", ",\nand "), { x: 960, y: 640, size: 44, align: "center", color: C.grey, maxWidth: 1240, leading: 1.3, reveal: s.k(2, 1.8, 3.6) });
             }
           },
         };
@@ -617,6 +794,17 @@ window.DECK = (function () {
       ],
       create(A) {
         return {
+          // vertical cut, 1080x1920
+          drawPortrait(g, s) {
+            A.text(g, "Your first duty night", { x: 80, y: 200, size: 72, role: "textMed", maxWidth: 920, reveal: s.k(0, 0, 1.4) });
+            drawLanesV(A, g, s, {
+              y0: 440, y1: 1440,
+              axisK: s.k(0, 0.4, 2.6),
+              evK: (t0, t1) => s.k(1, t0, t1),
+              lossK: s.k(2, 0, 2.6, A.ease.out3),
+            });
+            A.text(g, "Information arrives late, damaged, or never.", { x: 80, y: 1580, size: 60, maxWidth: 920, color: C.ink, reveal: s.k(3, 0, 1.6) });
+          },
           draw(g, s) {
             A.text(g, "Your first duty night", { x: 200, y: 110, size: 64, role: "textMed", reveal: s.k(0, 0, 1.4) });
             drawLanes(A, g, s, {
@@ -651,6 +839,34 @@ window.DECK = (function () {
             if (type === "move" && drag) head = Math.max(T0, Math.min(T1, T0 + ((x - x0) / (x1 - x0)) * (T1 - T0)));
             if (type === "up") drag = false;
             return false;
+          },
+          // vertical cut, 1080x1920: the lanes on top, what you knew below; no dragging in a video
+          drawPortrait(g, s) {
+            const py0 = 360, py1 = 1000;
+            A.text(g, "The replay", { x: 80, y: 120, size: 72, role: "textMed", reveal: s.k(0, 0, 1.2) });
+            drawLanesV(A, g, s, { y0: py0, y1: py1, axisK: 1, evK: () => 1, lossK: 1, compact: true });
+            const now = T0 + (23 * 60 + 24 - T0) * s.k(0, 0.5, 3.5, A.ease.io3);
+            const hy = ty(now, py0, py1);
+            line(g, 220, hy, 1000, hy, C.ink, 3);
+            square(g, 1000, hy, 10, C.ink);
+            label(A, g, clock(now), 1000, hy + 16, { align: "right", color: C.ink, size: 32 });
+            const cx = 80;
+            A.text(g, `What you knew at ${clock(now)}`, { x: cx, y: 1120, size: 48, role: "textMed" });
+            let y = 1220;
+            for (const e of EVENTS) {
+              const known = e.reached && e.at <= now, pending = !e.reached && e.at <= now;
+              if (!known && !pending) continue;
+              A.text(g, (pending ? "· " : "■ ") + e.what, { x: cx, y, size: 40, color: pending ? C.faint : C.ink, maxWidth: 920 });
+              if (pending) label(A, g, "sent " + clock(e.at) + " · not reached you", cx + 30, y + 56, { size: 30, color: C.loss });
+              y += pending ? 130 : 80;
+            }
+            const dk = s.k(1, 0, 1.4);
+            if (dk > 0) {
+              g.globalAlpha = dk;
+              line(g, cx, 1640, cx + 920, 1640, C.rule, 1.5);
+              A.text(g, "You decided: stay in 312.", { x: cx, y: 1680, size: 48, role: "textMed", color: C.ink });
+              g.globalAlpha = 1;
+            }
           },
           draw(g, s) {
             A.text(g, "The replay", { x: 120, y: 90, size: 60, role: "textMed", reveal: s.k(0, 0, 1.2) });
@@ -698,6 +914,36 @@ window.DECK = (function () {
       create(A) {
         const boxes = ["Event log", "Lossy channel", "Who knew what, when", "Replay"];
         return {
+          // vertical cut, 1080x1920: the pipeline runs down the screen
+          drawPortrait(g, s) {
+            A.text(g, "Hindsight, the kit", { x: 80, y: 160, size: 72, role: "textMed", reveal: s.k(0, 0, 1.2) });
+            const bw = 600, bh = 120, x = 240, y0 = 360, step = 180;
+            boxes.forEach((b, i) => {
+              const k = s.k(0, 0.6 + i * 0.6, 1.3 + i * 0.6, A.ease.out3);
+              if (k <= 0) return;
+              const y = y0 + i * step + (1 - k) * 30;
+              g.globalAlpha = k;
+              g.strokeStyle = C.ink; g.lineWidth = 2; g.strokeRect(x, y, bw, bh);
+              A.text(g, b, { x: x + bw / 2, y: y + 38, size: 38, align: "center", maxWidth: bw - 40 });
+              if (i < 3) line(g, x + bw / 2, y + bh + 8, x + bw / 2, y + step - 8, C.ink, 2);
+              g.globalAlpha = 1;
+            });
+            const apps = [["Night Desk", "A duty night, solo. Calls, knocks and texts."], ["Dead Air", "Two people. The only link is sound."]];
+            const top = y0 + 3 * step + bh;
+            apps.forEach(([name, what], i) => {
+              const k = s.k(1, i * 0.7, 1.4 + i * 0.7, A.ease.out3);
+              if (k <= 0) return;
+              const ax = i === 0 ? 80 : 580, ay = 1220;
+              line(g, 540, top + 10, mix(540, ax + 160, k), mix(top + 10, ay - 20, k), C.faint, 1.5);
+              g.globalAlpha = k;
+              A.text(g, name, { x: ax, y: ay, size: 56, role: "textMed" });
+              A.text(g, what, { x: ax, y: ay + 90, size: 36, color: C.grey, maxWidth: 420, leading: 1.25 });
+              g.globalAlpha = 1;
+            });
+            ["packages/hindsight", "apps/night-desk", "apps/dead-air"].forEach((f, i) => {
+              A.text(g, f, { x: 80, y: 1620 + i * 56, size: 34, role: "mono", color: C.grey, reveal: s.k(2, i * 0.3, 1.4 + i * 0.3) });
+            });
+          },
           draw(g, s) {
             A.text(g, "Hindsight, the kit", { x: 160, y: 110, size: 60, role: "textMed", reveal: s.k(0, 0, 1.2) });
             const bw = 330, gap = 70, y = 330, x0 = (1920 - (bw * 4 + gap * 3)) / 2;
@@ -740,6 +986,36 @@ window.DECK = (function () {
       create(A) {
         const msg = "ON MY WAY";
         return {
+          // vertical cut, 1080x1920: one device above the other, the tones travel down
+          drawPortrait(g, s) {
+            const k0 = s.k(0, 0, 1.6, A.ease.out3), dw = 360, dh = 400, dx = 360;
+            [[200, "Booth"], [1240, "Tower"]].forEach(([y, name]) => {
+              g.globalAlpha = k0; g.strokeStyle = C.ink; g.lineWidth = 3;
+              g.beginPath(); g.roundRect(dx, y, dw, dh, 40); g.stroke();
+              A.text(g, name, { x: 540, y: y + 36, size: 40, role: "textMed", align: "center" });
+              label(A, g, "Wi-Fi off", 540, y + dh - 70, { align: "center", size: 28 });
+              g.globalAlpha = 1;
+            });
+            const p = s.k(1, 0, 6, A.ease.lin);
+            if (p > 0) {
+              const ya = 620, yb = 1220, mid = 540, head = mix(ya, yb, Math.min(1, p * 1.3));
+              g.save(); g.beginPath(); g.rect(380, ya, 320, head - ya); g.clip();
+              g.strokeStyle = C.ink; g.lineWidth = 2.5; g.beginPath();
+              let ph = 0;
+              for (let y = ya; y <= yb; y += 2) {
+                const bit = Math.floor((y - ya) / 46) % 3 === 1 ? 1 : 0;
+                ph += bit ? 0.55 : 0.3;
+                const x = mid + Math.sin(ph - s.t * 8) * 70;
+                y === ya ? g.moveTo(x, y) : g.lineTo(x, y);
+              }
+              g.stroke(); g.restore();
+              label(A, g, "1200 / 2200 Hz", 660, 900, { size: 30, alpha: Math.min(1, p * 3) });
+              const shown = Math.floor(msg.length * A.clamp((p - 0.35) / 0.6));
+              A.text(g, msg.slice(0, shown), { x: 540, y: 1420, size: 44, role: "mono", align: "center", color: C.ink });
+              A.text(g, msg.slice(0, Math.min(msg.length, Math.ceil(p * msg.length * 1.4))), { x: 540, y: 380, size: 44, role: "mono", align: "center", color: C.grey });
+            }
+            A.text(g, "150 baud · a checksum on every frame · loss shows in the replay", { x: 540, y: 1720, size: 40, align: "center", color: C.grey, maxWidth: 900, leading: 1.3, reveal: s.k(2, 0, 1.4) });
+          },
           draw(g, s) {
             const k0 = s.k(0, 0, 1.6, A.ease.out3);
             [[200, "Booth"], [1440, "Tower"]].forEach(([x, name]) => {
@@ -785,10 +1061,27 @@ window.DECK = (function () {
       ],
       create(A) {
         return {
+          // vertical cut, 1080x1920
+          drawPortrait(g, s) {
+            const n = Math.round(1060 * s.k(0, 0.2, 2.8, A.ease.out4));
+            A.text(g, n.toLocaleString("en-US"), { x: 70, y: 200, size: 240, role: "textMed", color: C.ink });
+            A.text(g, "tests · 6 specs · 11 steering files · 5 hooks", { x: 80, y: 500, size: 44, color: C.grey, maxWidth: 920, leading: 1.3, reveal: s.k(0, 1.6, 3.4) });
+            const k = s.k(1, 0, 1, A.ease.out3);
+            if (k > 0) {
+              g.globalAlpha = k;
+              g.fillStyle = "#1A1916"; g.fillRect(80, 720, 920, 380);
+              A.text(g, "verify-on-stop", { x: 120, y: 760, size: 30, role: "mono", color: "#9d9a92" });
+              A.text(g, "✕ property failed · seed 971708861 · cannot finish yet", { x: 120, y: 830, size: 38, role: "mono", color: "#E0836B", maxWidth: 840, leading: 1.3 });
+              const fixed = s.k(1, 2.2, 3.2);
+              if (fixed > 0) A.text(g, FIXED, { x: 120, y: 1010, size: 38, role: "mono", color: "#DCD8CF", alpha: fixed });
+              g.globalAlpha = 1;
+            }
+            A.text(g, "Kiro wrote the code from specs. Hooks wouldn't let it say done until the tests agreed.", { x: 80, y: 1220, size: 52, color: C.ink, maxWidth: 920, leading: 1.3, reveal: s.k(2, 0, 1.6) });
+          },
           draw(g, s) {
             const n = Math.round(1060 * s.k(0, 0.2, 2.8, A.ease.out4));
             A.text(g, n.toLocaleString("en-US"), { x: 160, y: 200, size: 260, role: "textMed", color: C.ink });
-            A.text(g, "tests · 6 specs · 10 steering files · 5 hooks", { x: 170, y: 500, size: 40, color: C.grey, reveal: s.k(0, 1.6, 3.4) });
+            A.text(g, "tests · 6 specs · 11 steering files · 5 hooks", { x: 170, y: 500, size: 40, color: C.grey, reveal: s.k(0, 1.6, 3.4) });
             const k = s.k(1, 0, 1, A.ease.out3);
             if (k > 0) {
               g.globalAlpha = k;
@@ -796,7 +1089,7 @@ window.DECK = (function () {
               A.text(g, "verify-on-stop", { x: 200, y: 650, size: 26, role: "mono", color: "#9d9a92" });
               A.text(g, "✕ property failed · seed 971708861 · cannot finish yet", { x: 200, y: 705, size: 36, role: "mono", color: "#E0836B" });
               const fixed = s.k(1, 2.2, 3.2);
-              if (fixed > 0) A.text(g, "✓ fixed, 1,060 passing", { x: 200, y: 770, size: 36, role: "mono", color: "#DCD8CF", alpha: fixed });
+              if (fixed > 0) A.text(g, FIXED, { x: 200, y: 770, size: 36, role: "mono", color: "#DCD8CF", alpha: fixed });
               g.globalAlpha = 1;
             }
             A.text(g, "Kiro wrote the code from specs. Hooks wouldn't let it say done until the tests agreed.", { x: 160, y: 900, size: 38, color: C.ink, maxWidth: 1600, reveal: s.k(2, 0, 1.6) });
@@ -805,7 +1098,10 @@ window.DECK = (function () {
       },
     },
 
-    /* 7. End card. */
+    /* 7. The numbers (video shot 7). Only numbers a file in this repository proves. */
+    numbersScene(),
+
+    /* 8. End card. */
     {
       id: "end", title: "Try it", enterWith: "fade",
       beats: [{ dur: 2.5, hold: 4 }, { dur: 1.5, hold: 30 }],
@@ -815,6 +1111,13 @@ window.DECK = (function () {
       ],
       create(A) {
         return {
+          // vertical cut, 1080x1920
+          drawPortrait(g, s) {
+            A.text(g, "Practise the night", { x: 80, y: 620, size: 104, role: "textMed", reveal: s.k(0, 0, 1.6) });
+            A.text(g, "before it happens.", { x: 80, y: 750, size: 104, role: "textMed", color: C.loss, reveal: s.k(0, 0.6, 2.3) });
+            A.text(g, "dead-air-src.vercel.app", { x: 80, y: 1000, size: 52, role: "mono", reveal: s.k(1, 0, 1.2) });
+            label(A, g, "Kiroween 2026 · Skeleton Crew", 80, 1760, { size: 30, alpha: s.k(1, 0.4, 1.4) });
+          },
           draw(g, s) {
             A.text(g, "Practise the night", { x: 960, y: 330, size: 120, role: "textMed", align: "center", reveal: s.k(0, 0, 1.6) });
             A.text(g, "before it happens.", { x: 960, y: 470, size: 120, role: "textMed", align: "center", color: C.loss, reveal: s.k(0, 0.6, 2.3) });
