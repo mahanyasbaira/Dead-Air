@@ -33,9 +33,9 @@ describe("signal geometry", () => {
             [s.x2, s.y2],
           ] as const) {
             expect(x).toBeGreaterThanOrEqual(0);
-            expect(x).toBeLessThanOrEqual(VIEW.width);
+            expect(x).toBeLessThanOrEqual(layout.view.width);
             expect(y).toBeGreaterThanOrEqual(0);
-            expect(y).toBeLessThanOrEqual(VIEW.height);
+            expect(y).toBeLessThanOrEqual(layout.view.height);
           }
         }
       }),

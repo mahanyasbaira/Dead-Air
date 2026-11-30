@@ -47,7 +47,7 @@ describe("summarise", () => {
     expect(text).toContain("Ann");
     expect(text).toContain("Bo");
     expect(text).toContain("3 messages were sent: 1 arrived intact and 2 were lost or never arrived.");
-    expect(text).toContain("The longest delay ran from t10 to t14.");
+    expect(text).toContain("The longest delay was m1: sent at t10, arrived at t14.");
     expect(text).toContain("1 decision was made.");
   });
 
@@ -82,10 +82,24 @@ describe("summarise", () => {
       ],
     );
     expect(text).toContain("Sends are not known for Bo.");
-    expect(text).toContain("1 message was sent: 1 arrived intact and 0 were lost or never arrived.");
+    expect(text).toContain("The one message sent arrived intact.");
     expect(text.slice(text.indexOf("Sends are not known"))).not.toMatch(/lost|never arrived|damaged/);
   });
 
+  it("reads the longest delay from one message, not the first send of the record", () => {
+    // m1 is sent first and is quick; m2 is sent later and is the slow one.
+    const text = summarise(
+      {
+        ledger: buildLedger([sent("m1", "b", "a", 0), out("m1", "received", 1), sent("m2", "a", "b", 2), out("m2", "received", 7)]),
+        scenario,
+        participants: people,
+        names: { m2: "Message from Ann at t2" },
+      },
+      (t) => `t${t}`,
+    );
+    expect(text).toContain("The longest delay was Message from Ann at t2: sent at t2, arrived at t7.");
+    expect(text).toContain("All 2 messages sent arrived intact.");
+  });
   it("gives no judgement words", () => {
     expect(run(events)).not.toMatch(/\b(should|ought|better|mistake|wrong|correct|score|best|worst)\b/i);
   });

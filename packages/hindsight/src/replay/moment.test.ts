@@ -35,20 +35,20 @@ const input = (events: LedgerEvent[], participants: ReplayParticipant[] = both) 
 describe("moment sentences", () => {
   it("lists a message still on its way as not yet arrived", () => {
     const s = momentSentences(input([send("m", "b", "a", 0), out("m", "received", 20)]), "a", 10, fmt);
-    expect(s).toContain("Not yet arrived: m.");
-    expect(s[0]).toBe("At t10, Ann had nothing yet.");
+    expect(s).toContain("Still on the way to Ann: m.");
+    expect(s[0]).toBe("At t10, nothing had reached Ann yet.");
   });
 
   it("lists a collided message as lost on the way", () => {
     const s = momentSentences(input([send("m", "b", "a", 0), out("m", "collision", 5)]), "a", 10, fmt);
-    expect(s).toContain("Lost on the way: m.");
-    expect(s.some((x) => x.startsWith("Not yet arrived"))).toBe(false);
+    expect(s).toContain("Lost on the way to Ann: m.");
+    expect(s.some((x) => x.startsWith("Still on the way"))).toBe(false);
   });
 
   it("lists a fact known only to the other participant as known elsewhere", () => {
     const events: LedgerEvent[] = [{ kind: "learned", participant: "b", factId: "f", simTime: 1 }];
     const s = momentSentences(input(events), "a", 5, fmt);
-    expect(s).toContain("Known elsewhere: f.");
+    expect(s).toContain("Known to others, not to Ann: f.");
     expect(missingAt(buildLedger(events), "b", 5).elsewhere).toEqual([]);
   });
 
@@ -62,7 +62,7 @@ describe("moment sentences", () => {
     const events = [send("m", "b", "a", 0), out("m", "received", 20)];
     const limited: ReplayParticipant[] = [{ id: "a", label: "Ann" }, { id: "b", label: "Bo", history: "arrivals-only" }];
     const s = momentSentences(input(events, limited), "a", 10, fmt);
-    expect(s.some((x) => x.includes("Not yet arrived"))).toBe(false);
+    expect(s.some((x) => x.includes("Still on the way"))).toBe(false);
   });
 
   it("uses no advising or judging word", () => {

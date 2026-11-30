@@ -167,6 +167,17 @@ Generated from `requirements.md` (approved, unchanged) and `design.md`. The work
 
 
 
+- [x] 7. **Phase G: the replay is readable everywhere (2026-12-01)**
+  - [x] 7.1 **Label gutters.** In `worldlines.ts`, measure decision labels (`labels.ts`: `wrapLabel`, `labelBox`, 7.2 units per character, 32 characters per line), place the lines in a 752-unit band between a left and a right label gutter, send the last line's labels right and all others left, spread each side with `spreadBoxes` in `declutter.ts`, grow `view.width` and `view.height` to fit. Use `layout.view` instead of `VIEW.width` in the geometry property test. Example tests in `labels.test.ts`: wrapping keeps every word; a two-role layout puts the first role's labels left of its line and the second's right of its line. _Req 2.5._
+  - [x]* 7.2 **Write property test for label clearance.** `label-clearance.prop.test.ts`: Property 15, at least 100 runs. _Req 2.5._
+  - [x] 7.3 **Axis frame and whole ticks.** `frame.ts`: `axisFrame(layout, format)` (unit word detection, left gutter from the longest tick label, view box) and `figureScale(viewWidth, available, viewport)`; `niceTicks` never steps under 1. Example tests in `frame.test.ts`: "Minute 3" labels give the title "Minute" and ticks "3"; "11:10 pm" labels give no title; "sim-minute 12" fits inside the view box. _Req 2.6, 2.7, 2.9._
+  - [x]* 7.4 **Write property tests for the frame.** `frame.prop.test.ts`: Properties 16 and 17, at least 100 runs each. _Req 2.6, 2.7, 2.9._
+  - [x] 7.5 **View: full width, phone frame, legend, focus, slider.** In `ReplayView.tsx`: the figure spans all twelve columns inside a sideways-scrolling frame, drawn at full scale under 720 px and never below 0.85; the view box comes from `axisFrame`; the legend is a list with swatches and the role line styles; each decision has a hit rectangle that carries the 2 px ink focus outline; the slider is restyled and its hint sits directly above it; the moment sentences follow the slider in a polite live region; the text timeline opens on mount under 720 px. Tests in `ReplayView.readable.test.tsx` (jsdom): the view box contains the axis; the legend order; the hint is between the label and the slider; the timeline opens when `matchMedia` matches; the style has the 720 px rule, the thumb and track rules and the focus rule. _Req 2.8 to 2.10._
+  - [x] 7.6 **Moment sentences and summary copy.** `moment.ts`: "knew about", "nothing had reached … yet", "Still on the way to …", "Lost on the way to …", "Known to others, not to …", lists joined with "and". `summary.ts`: "All N messages arrived intact." and a longest-delay sentence naming the message with its own times. Update `moment.test.ts`, `summary.test.ts` and the view tests that quote the old wording; add a summary test where the longest delay is not the first send. _Req 2.11, 4.4._
+  - [x] 7.7 **Clear line.** Label "Show a clear line"; render only when the section is on and the closed record has a delayed or lost signal; rows only for decisions with a gain, otherwise one sentence. Update `ReplayView.clear.test.tsx` and `ReplayView.keyboard.test.tsx`. _Req 3.3, 3.4._
+  - [x] 7.8 **Habits as sentences, table behind a disclosure.** In `habits-text.ts` (pure): two or three sentences per participant with units; in `HabitsTable.tsx`: unit-bearing cells, characters for bytes, em dash with hidden reason; the unit comes from an internal context set by the view. Tests: `habits-text.test.ts` and updated `HabitsTable.test.tsx`. _Req 5.4, 5.5._
+  - [x] 7.9 **Evidence.** Typecheck and test `packages/hindsight` only (the apps are edited in parallel). Screenshot both apps' replays at 1440, 1280 and 390, light and dark, into `docs/evidence/replay-batch3/` with a README saying how each state was reached. The public API is unchanged: `entries.test.ts` and `core-headless.test.ts` pass untouched. _Req 2.5 to 2.10._
+  - _Checkpoint G: all `packages/hindsight` tests pass; the export lists are unchanged._
 ## Requirement to task coverage
 
 | Req | Statement (short) | Task(s) | Property / how verified |
@@ -190,6 +201,18 @@ Generated from `requirements.md` (approved, unchanged) and `design.md`. The work
 | 6.2 | Single participant: player plus sources | 1.5, 1.13, 1.15 | example |
 | 6.3 | SVG, selectable text, prints on one page | 1.13, 6.2, 6.3 | example; print is manual |
 
+| 2.5 | No label crossed by a line | 7.1, 7.2 | Property 15 plus examples |
+| 2.6 | Axis never clipped, 320 to 1920 px | 7.3, 7.4, 7.5 | Property 16 plus examples; screenshots |
+| 2.7 | Whole ticks, unit named once | 7.3, 7.4 | Property 16 plus examples |
+| 2.8 | One legend for both apps | 7.5 | example |
+| 2.9 | Phone: timeline open, diagram scrolls at full scale | 7.3, 7.4, 7.5 | Property 17 plus examples; screenshots |
+| 2.10 | Ink slider, ink focus, hint above the slider | 7.5 | example (style rules); screenshots |
+| 2.11 | Plain moment sentences, announced politely | 7.5, 7.6 | examples |
+| 3.3 | Clear-line rows only where something was gained | 7.7 | example |
+| 3.4 | "Show a clear line", only when it changes something | 7.7 | example |
+| 4.4 | Longest delay names the message and its own times | 7.6 | example |
+| 5.4 | Units, characters, em dash | 7.8 | examples |
+| 5.5 | Sentences first, table behind a disclosure | 7.8 | example |
 ## Notes
 
 - Property sub-tasks carry `*` and are optional. Everything else is required, because each pairs its code with the example tests that prove it.
@@ -225,7 +248,11 @@ Generated from `requirements.md` (approved, unchanged) and `design.md`. The work
     { "id": 17, "tasks": ["5.4"] },
     { "id": 18, "tasks": ["6.1"] },
     { "id": 19, "tasks": ["6.2"] },
-    { "id": 20, "tasks": ["6.3"] }
+    { "id": 20, "tasks": ["6.3"] },
+    { "id": 21, "tasks": ["7.1", "7.3", "7.6", "7.8"] },
+    { "id": 22, "tasks": ["7.2", "7.4", "7.7"] },
+    { "id": 23, "tasks": ["7.5"] },
+    { "id": 24, "tasks": ["7.9"] }
   ]
 }
 ```

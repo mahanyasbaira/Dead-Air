@@ -242,6 +242,27 @@ Motion. Opacity changes take 120 ms. Nothing moves, nothing loops. Under `prefer
 
 Print and theme. An inline `<style>` inside the figure holds a small `@media print` block: the figure avoids page breaks, the SVG scales to one page, loss lines print black and dotted, faded items print mid grey. Colours come from CSS custom properties with the light values as fallbacks (`var(--ink, #1A1916)`, `var(--paper, #F5F2EA)`, `var(--loss, #9A3B26)`, `var(--grey-1..3)`), so the apps' dark appearance applies without the kit knowing about it.
 
+### Readability (2026-12-01, Requirements 2.5 to 2.11, 3.3, 3.4, 4.4, 5.4, 5.5)
+Found by playing both apps: decision labels were struck through by message lines, the time axis was cut at the left edge, the diagram shrank to about 264 px on a phone, and the clear-line section repeated one sentence per decision. The kit's public API stays as it is: no export, prop or exported type changes. Everything below is internal to `packages/hindsight/src/replay/`.
+
+**Label gutters (2.5).** `layoutWorldlines` no longer puts the worldlines at a fixed left margin. It measures each decision label with a fixed estimate (13 px IBM Plex Sans, 7.2 units per character, wrapped at 32 characters per line, 16 units per line) and reserves a gutter on the outer side of the lines: labels of the last line (when there is more than one participant) go to a right gutter, every other label goes to a left gutter. The lines keep their equal columns inside a 752-unit band between the gutters, and `view.width` grows by the gutters. Signals, arrival ticks and lost stubs only run between worldlines, so nothing but leaders enters a gutter. Labels on one side are spread together by `spreadBoxes` (variable heights, order kept, inside the time range when they fit), and `view.height` grows if a wrapped label would run past the bottom. A leader is drawn only when a label moved more than 2 units from its node.
+
+**Axis frame (2.6, 2.7).** The time format belongs to the app, so the view, not the layout, places the axis. A pure `axisFrame(layout, format)` (in `frame.ts`) formats every tick, detects a shared unit word ("Minute 3" or "3 minutes"), and returns the view box with a left gutter of `longest label x 7.8 + 16` units (13 px Plex Mono is 0.6 em per character). The view box starts at a negative x, so the layout's coordinates are unchanged. Ticks are whole numbers: `niceTicks` never uses a step under 1. When a unit word is found, the ticks show only the numbers and the word appears once, capitalised, as the axis title; a clock format ("11:10 pm") has no unit word and is left whole.
+
+**Scale and the phone frame (2.9).** The figure spans the full content width. The SVG is drawn at `min(100%, full width)` and never below 0.85 of full scale (`min-width`); under 720 px it is drawn at full scale. The figure sits in a frame with `overflow-x: auto`, so a narrow screen scrolls the diagram sideways. The decision nodes inside are focusable, so the frame is reachable by keyboard without its own tab stop. The text timeline is opened on mount when `matchMedia("(max-width: 720px)")` matches; it is never closed by the kit afterwards.
+
+**Legend (2.8).** One legend, drawn by the kit, so both apps show the same thing: a list in the caption, each item with a small swatch drawn in the same SVG marks as the diagram (square, circle, line, dotted loss line, tick). The order is decision, fact, message, lost, arrival. With two or more roles a last item names each role's line style ("Booth: solid line. Tower: dashed, heavier line."), built from `Worldline.style`.
+
+**Focus and the slider (2.10).** Each decision group holds a transparent hit rectangle around its node and label; it doubles the pointer target and draws the 2 px ink focus outline (`vector-effect: non-scaling-stroke`) on `:focus-visible`, so the browser's own SVG focus ring is turned off. The slider is restyled: 2 px ink track, 12 px square thumb with a 2 px radius, a 44 px tall hit area. The hint "Select a decision, or move the slider…" sits between the slider's label and the slider while nothing is selected; the moment sentences follow the slider in a polite live region.
+
+**Moment sentences (2.11).** "At 11:20 pm, Jo knew about Priya's text and Floor chat." "At 11:10 pm, nothing had reached Jo yet." "Still on the way to Jo: …", "Lost on the way to Jo: …", "Known to others, not to Jo: …". The participant's label is the app's; the kit adds no person or app word.
+
+**Clear line (3.3, 3.4).** The button reads "Show a clear line". It renders only when `sections.counterfactual` is not off and the closed layout holds a signal that took time or did not arrive; otherwise toggling would change nothing on the page. With it on, the list holds a row only for a decision that would have had more; if none would, one sentence: "With a clear line, nothing more would have reached anyone before their choices." Night Desk has no lossy channel and turns the section off with the existing `sections` prop (an app change, outside this spec).
+
+**Summary (4.4).** The longest-delay sentence names the message (through `names`) and reads both times from that one signal: "The longest delay was Message from Booth at minute 0: sent at minute 0, arrived at minute 3." The counts read "All 3 messages arrived intact." when nothing was lost.
+
+**Habits (5.4, 5.5).** The view gives each participant two or three sentences: what they sent (count, mean length in characters, mean time on the line with the axis unit), collisions, and read-back when it is recorded. The full `HabitsTable` follows inside `<details>` ("All figures"). In the table, figures carry their unit ("31 characters", "4 minutes") and a figure the log cannot hold shows an em dash with "Not recorded" or "Not known here" as visually hidden text. The unit reaches `HabitsTable` through an internal React context, so its props are unchanged; on its own it says "time units".
+
 ### Compatibility and migration
 
 - `{ ledger, scenario }` alone still renders. `participants` is derived from `scenario.roles` plus any sender in the ledger, as `complete`. This is the old behaviour and is truthful only when the caller has every send.
@@ -465,6 +486,15 @@ Prework reflection. Merged: the requirement 2.2 and 2.3 properties share one set
 
 **Validates: Requirements 2.1**
 
+### Property 15: No decision label is crossed by a line
+*For any* event log, participant list and decision set, the box of every decision label (its wrapped lines at the estimated text width) intersects no signal segment, no arrival tick, no worldline and no axis tick. Leaders, which join a label to its own node, are not counted.
+**Validates: Requirements 2.5**
+### Property 16: Every tick label lies inside the view box
+*For any* event log and any time format producing labels of 1 to 24 characters, every tick label box from `axisFrame` lies inside the returned view box, every tick value is a whole number, and when a unit word is detected every tick label is the number alone.
+**Validates: Requirements 2.6, 2.7**
+### Property 17: The diagram is never drawn below its floor scale
+*For any* view width and any viewport width from 320 to 1920 px, `figureScale` is 1 under 720 px, and otherwise lies between 0.85 and 1; when the available width is below 0.85 of full scale, the frame scrolls (`scrolls` is true).
+**Validates: Requirements 2.9**
 ## Error Handling
 
 - **Empty ledger or no participants.** Layout returns an empty diagram with `start = end = 0`; the view prints "Nothing was recorded." (a plain sentence) and no scrubber.
@@ -475,7 +505,7 @@ Prework reflection. Merged: the requirement 2.2 and 2.3 properties share one set
 - **Cursor outside the range.** `at` is clamped to `[start, end]`; `at >= end` means the closed record only when no participant is in focus.
 - **Token.** Wrong version, bad base64url, bad shape, unknown participant kind and oversize each return `{ ok: false, reason }`. The receiving app shows one sentence and offers its start screen. A token never carries a payload or a secret.
 - **Clipboard.** If `navigator.clipboard` is absent or rejects, the control shows a read-only field with the text selected.
-- **Habits.** Missing airtime or bytes give `null`, shown as "Not recorded". Division by zero cannot occur because the mean of an empty set is `null`.
+- **Habits.** Missing airtime or bytes give `null`, shown as an em dash with "Not recorded" as hidden text (2026-12-01). Division by zero cannot occur because the mean of an empty set is `null`.
 - **Print.** Real print output is a manual check; automated tests only check that the print rules exist.
 
 ## Testing Strategy
@@ -504,6 +534,9 @@ Under `packages/hindsight/src/`, one file per property so that tasks can run in 
 | 12 | `replay/timeline.prop.test.ts` |
 | 13 | `replay/token.prop.test.ts` |
 | 14 | `replay/declutter.prop.test.ts` |
+| 15 | `replay/label-clearance.prop.test.ts` |
+| 16 | `replay/frame.prop.test.ts` |
+| 17 | `replay/frame.prop.test.ts` |
 
 Generators live in two helper files that only tests import: `ledger/arbitraries.ts` (ledgers from a small id pool, every event kind, delays from 0 to 40, drops, repeats, shuffled order) and `replay/arbitraries.ts` (participant lists mixing `complete` and `arrivals-only`, cursors and focus).
 

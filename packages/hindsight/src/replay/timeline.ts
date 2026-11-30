@@ -48,9 +48,9 @@ export function timelineText(
     const arrived = s.arrivedAt === null ? "" : formatTime(s.arrivedAt);
     let fate: string;
     if (s.open) fate = "on its way";
-    else if (s.fate === "received") fate = `arrived ${arrived}`;
-    else if (s.fate === "garbled") fate = `arrived damaged ${arrived}`;
-    else if (s.fate === "collision") fate = `lost in a collision ${arrived}`;
+    else if (s.fate === "received") fate = `arrived at ${arrived}`;
+    else if (s.fate === "garbled") fate = `arrived damaged at ${arrived}`;
+    else if (s.fate === "collision") fate = `lost in a collision at ${arrived}`;
     else if (s.fate === "never-arrived") fate = "did not arrive";
     else fate = "not yet settled";
     entries.push({

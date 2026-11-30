@@ -39,8 +39,8 @@ describe("HabitsTable in ReplayView", () => {
     for (const why of Object.values(HABIT_WHY)) expect(within(table).getByText(why)).toBeTruthy();
     const rowA = within(table).getByRole("row", { name: /Participant 1/ });
     const cellsA = within(rowA).getAllByRole("cell").map((c) => c.textContent);
-    expect(cellsA.slice(0, 2)).toEqual(["2", "11"]);
-    expect(cellsA[2]).toBe("3");
+    expect(cellsA.slice(0, 2)).toEqual(["2", "11 characters"]);
+    expect(cellsA[2]).toBe("3 time units");
     expect(cellsA[3]).toBe("1");
   });
 
@@ -48,10 +48,10 @@ describe("HabitsTable in ReplayView", () => {
     show({ habits: true });
     const table = screen.getByRole("table");
     const src = within(table).getByRole("row", { name: /src/ });
-    expect(within(src).getAllByRole("cell").every((c) => c.textContent === "Not known here")).toBe(true);
+    expect(within(src).getAllByRole("cell").every((c) => c.textContent === "\u2014Not known here")).toBe(true);
     const rowB = within(table).getByRole("row", { name: /Participant 2/ });
     const cellsB = within(rowB).getAllByRole("cell");
-    expect(cellsB[cellsB.length - 1]?.textContent).toBe("Not recorded");
+    expect(cellsB[cellsB.length - 1]?.textContent).toBe("\u2014Not recorded");
   });
 
   it("has no total row, no ranking words and keeps participant order", () => {

@@ -17,7 +17,7 @@ describe("ReplayView signals, notice and style", () => {
     ]);
     render(<ReplayView ledger={ledger} scenario={scenario} />);
     expect(screen.getByText(/m1, Participant 1 to Participant 2: sent at 2, did not arrive\./)).toBeTruthy();
-    expect(screen.getByText(/m2, Participant 1 to Participant 2: sent at 4, arrived 9\./)).toBeTruthy();
+    expect(screen.getByText(/m2, Participant 1 to Participant 2: sent at 4, arrived at 9\./)).toBeTruthy();
   });
 
   it("shows the limit notice once for an arrivals-only participant, then the caller's note", () => {
@@ -50,7 +50,9 @@ describe("ReplayView signals, notice and style", () => {
     );
     const svg = container.querySelector("svg") as SVGSVGElement;
     expect(svg.querySelectorAll("text").length).toBeGreaterThan(0);
-    expect(svg.getAttribute("viewBox")).toBe("0 0 840 560");
+    // The axis gutter sits left of x = 0, inside the view box.
+    const [minX] = (svg.getAttribute("viewBox") ?? "").split(" ").map(Number);
+    expect(minX).toBeLessThan(-14 - "T10".length * 7.8);
     expect(screen.getAllByText("T10").length).toBeGreaterThan(0);
     const details = container.querySelector("details") as HTMLDetailsElement;
     expect(details.open).toBe(false);

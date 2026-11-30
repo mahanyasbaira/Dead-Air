@@ -1,9 +1,12 @@
 // Channel habits as a plain table: one row per participant, in the order given.
-// Counts only. No total row, no ordering, no colour. A figure the log cannot hold reads
+// Counts only. No total row, no ordering, no colour. Every figure carries its unit.
+// A figure the log cannot hold is an em dash, with the reason as hidden text:
 // "Not known here" (arrivals-only participant) or "Not recorded" (anything else missing).
+import { createContext, useContext } from "react";
 import type { ReactElement } from "react";
 import { HABIT_WHY } from "../ledger/habits";
 import type { HabitColumn, Habits } from "../ledger/habits";
+import { characters, duration } from "./habits-text";
 import type { HistoryKnowledge } from "./types";
 
 export interface HabitsTableProps {
@@ -12,32 +15,35 @@ export interface HabitsTableProps {
   participants: readonly { id: string; label: string; history: HistoryKnowledge }[];
 }
 
+/** The unit word of the record's time axis, set by the replay view. Internal; not exported from the entry. */
+export const TimeUnitContext = createContext<string | null>(null);
+
 const COLUMNS: readonly { key: HabitColumn; heading: string }[] = [
-  { key: "transmissions", heading: "Transmissions" },
-  { key: "meanBytes", heading: "Mean bytes" },
+  { key: "transmissions", heading: "Messages sent" },
+  { key: "meanBytes", heading: "Mean length" },
   { key: "meanAirtime", heading: "Mean time on the line" },
-  { key: "collisionsInvolved", heading: "Collisions involved" },
+  { key: "collisionsInvolved", heading: "Collisions" },
   { key: "collisionsCaused", heading: "Collisions begun second" },
   { key: "readBack", heading: "Read back" },
 ];
 
-const oneDecimal = (n: number): string => String(Math.round(n * 10) / 10);
-
-function cell(h: Habits, key: HabitColumn): number | string | null {
+function cell(h: Habits, key: HabitColumn, unit: string | null): string | null {
   switch (key) {
     case "meanBytes":
-    case "meanAirtime": {
-      const v = h[key];
-      return v === null ? null : oneDecimal(v);
-    }
+      return h.meanBytes === null ? null : characters(h.meanBytes);
+    case "meanAirtime":
+      return h.meanAirtime === null ? null : duration(h.meanAirtime, unit);
     case "readBack":
       return h.readBack === null ? null : `${h.readBack.read} of ${h.readBack.received}`;
-    default:
-      return h[key];
+    default: {
+      const v = h[key];
+      return v === null ? null : String(v);
+    }
   }
 }
 
 export function HabitsTable({ habits, participants }: HabitsTableProps): ReactElement {
+  const unit = useContext(TimeUnitContext);
   const byId = new Map(habits.map((h) => [h.participant, h]));
   return (
     <table className="hs-habits">
@@ -60,8 +66,15 @@ export function HabitsTable({ habits, participants }: HabitsTableProps): ReactEl
             <tr key={p.id}>
               <th scope="row">{p.label}</th>
               {COLUMNS.map((c) => {
-                const v = h === undefined ? null : cell(h, c.key);
-                return <td key={c.key}>{v === null ? (p.history === "arrivals-only" ? "Not known here" : "Not recorded") : v}</td>;
+                const v = h === undefined ? null : cell(h, c.key, unit);
+                if (v !== null) return <td key={c.key}>{v}</td>;
+                const why = p.history === "arrivals-only" ? "Not known here" : "Not recorded";
+                return (
+                  <td key={c.key}>
+                    <span aria-hidden="true">{"\u2014"}</span>
+                    <span className="hs-sr">{why}</span>
+                  </td>
+                );
               })}
             </tr>
           );

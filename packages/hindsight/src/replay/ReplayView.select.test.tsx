@@ -35,7 +35,7 @@ describe("ReplayView selection and scrubber", () => {
   it("starts on the closed record with unpressed decisions", () => {
     show();
     expect(node("d1").getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getByText("End of the record")).toBeTruthy();
+    expect(screen.getByRole("slider").getAttribute("aria-valuetext")).toBe("End of the record");
     expect(screen.getByText(/^Select a decision, or move the slider/)).toBeTruthy();
   });
 
@@ -44,7 +44,7 @@ describe("ReplayView selection and scrubber", () => {
     fireEvent.keyDown(node("d1"), { key: "Enter" });
     expect(node("d1").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText("At T5")).toBeTruthy();
-    expect(screen.getByText("Not yet arrived: Message one.")).toBeTruthy();
+    expect(screen.getByText("Still on the way to Participant 1: Message one.")).toBeTruthy();
     expect(screen.queryByText(/^Select a decision, or move the slider/)).toBeNull();
   });
 
@@ -71,11 +71,11 @@ describe("ReplayView selection and scrubber", () => {
     const slider = screen.getByRole("slider", { name: "Moment in the record" });
     fireEvent.change(slider, { target: { value: "6" } });
     expect(slider.getAttribute("aria-valuetext")).toBe("At T6");
-    expect(screen.getByText(/^At T6, Participant 1 had/)).toBeTruthy();
-    expect(screen.getByText(/^At T6, Participant 2 had/)).toBeTruthy();
+    expect(screen.getByText(/^At T6, (Participant 1 knew about|nothing had reached Participant 1)/)).toBeTruthy();
+    expect(screen.getByText(/^At T6, (Participant 2 knew about|nothing had reached Participant 2)/)).toBeTruthy();
     expect(node("d1").getAttribute("aria-pressed")).toBe("false");
     fireEvent.change(slider, { target: { value: "8" } });
-    expect(screen.getByText(/^At T8, Participant 1 had 1 thing: Message one\./)).toBeTruthy();
+    expect(screen.getByText(/^At T8, Participant 1 knew about Message one\./)).toBeTruthy();
   });
 
   it("returns to the closed record with Escape", () => {
@@ -83,7 +83,7 @@ describe("ReplayView selection and scrubber", () => {
     fireEvent.keyDown(node("d1"), { key: "Enter" });
     fireEvent.keyDown(node("d1"), { key: "Escape" });
     expect(node("d1").getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getByText("End of the record")).toBeTruthy();
+    expect(screen.getByRole("slider").getAttribute("aria-valuetext")).toBe("End of the record");
   });
 
   it("returns to the closed record when the scrubber reaches the end", () => {
@@ -91,6 +91,7 @@ describe("ReplayView selection and scrubber", () => {
     const slider = screen.getByRole("slider", { name: "Moment in the record" });
     fireEvent.change(slider, { target: { value: "5" } });
     fireEvent.change(slider, { target: { value: "9" } });
-    expect(screen.getByText("End of the record")).toBeTruthy();
+    expect(slider.getAttribute("aria-valuetext")).toBe("End of the record");
+    expect(screen.getByText(/^Select a decision, or move the slider/)).toBeTruthy();
   });
 });

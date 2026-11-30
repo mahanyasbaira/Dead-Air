@@ -29,8 +29,13 @@ export function summarise(input: WorldlineInput, formatTime: (t: number) => stri
   if (sent.length === 0) {
     parts.push("No sent messages are in the record.");
   } else {
+    const open = sent.length - intact - lost;
     parts.push(
-      `${plural(sent.length, "message was", "messages were")} sent: ${intact} arrived intact and ${lost} ${lost === 1 ? "was" : "were"} lost or never arrived.`,
+      lost === 0 && open === 0
+        ? sent.length === 1
+          ? "The one message sent arrived intact."
+          : `All ${sent.length} messages sent arrived intact.`
+        : `${plural(sent.length, "message was", "messages were")} sent: ${intact} arrived intact and ${lost} ${lost === 1 ? "was" : "were"} lost or never arrived.`,
     );
   }
   if (unknown.length > 0) {
@@ -50,7 +55,11 @@ export function summarise(input: WorldlineInput, formatTime: (t: number) => stri
     }
   }
   if (longest !== undefined && longest.arrivedAt !== null) {
-    parts.push(`The longest delay ran from ${formatTime(longest.sentAt)} to ${formatTime(longest.arrivedAt)}.`);
+    // Both times come from this one signal, so the sentence cannot mix two messages.
+    const name = input.names?.[longest.id] ?? longest.id;
+    parts.push(
+      `The longest delay was ${name}: sent at ${formatTime(longest.sentAt)}, arrived at ${formatTime(longest.arrivedAt)}.`,
+    );
   }
 
   parts.push(`${plural(layout.decisions.length, "decision was", "decisions were")} made.`);

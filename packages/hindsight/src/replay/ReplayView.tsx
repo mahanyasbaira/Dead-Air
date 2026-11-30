@@ -7,13 +7,16 @@ import type { Scenario } from "../engine/types";
 import { gainAt } from "../ledger/clear-line";
 import { computeHabits } from "../ledger/habits";
 import type { HabitOptions } from "../ledger/habits";
-import { HabitsTable } from "./HabitsTable";
+import { HabitsTable, TimeUnitContext } from "./HabitsTable";
+import { axisFrame, TEXT_X, TICK_X0, TICK_X1 } from "./frame";
+import { habitSentences } from "./habits-text";
+import { LABEL_LINE, labelBox, wrapLabel } from "./labels";
 import type { Ledger } from "../ledger/ledger";
-import { layoutWorldlines, timeToY } from "./worldlines";
+import { layoutWorldlines } from "./worldlines";
 import { momentSentences } from "./moment";
 import { summarise } from "./summary";
 import { timelineText } from "./timeline";
-import type { ReplayParticipant, Tone, Worldline } from "./types";
+import type { LegendKey, ReplayParticipant, Tone, Worldline } from "./types";
 export interface ReplayViewProps {
   ledger: Ledger;
   scenario: Scenario;
@@ -55,20 +58,32 @@ const FONT_SIZE = 13;
  */
 const STYLE = `
 .hs-replay { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 16px; }
-.hs-main { grid-column: span 8; min-width: 0; }
-.hs-side { grid-column: span 4; min-width: 0; font-size: 15px; line-height: 24px; }
+.hs-main { grid-column: 1 / -1; min-width: 0; }
+.hs-controls { grid-column: 1 / -1; max-width: 62ch; }
+.hs-side { font-size: 15px; line-height: 24px; }
 .hs-side p { margin: 0 0 8px; max-width: 62ch; }
 .hs-wide { grid-column: 1 / -1; }
-@media (max-width: 720px) { .hs-main, .hs-side { grid-column: 1 / -1; } }
-.hs-scrub { margin-top: 16px; font-size: 15px; line-height: 24px; }
-.hs-scrub label { display: block; color: var(--grey-1, #6B6861); font-size: 13px; }
-.hs-scrub input { display: block; width: 100%; margin: 8px 0; accent-color: var(--ink, #1A1916); }
+.hs-frame { overflow-x: auto; overflow-y: hidden; }
+.hs-scrub { margin-top: 8px; font-size: 15px; line-height: 24px; }
+.hs-scrub label { display: block; color: var(--grey-1, #6B6861); font-size: 13px; line-height: 24px; }
+.hs-scrub .hs-hint { margin: 0; font-family: inherit; font-size: 15px; color: var(--ink, #1A1916); }
+.hs-scrub input { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: transparent; cursor: pointer; }
+.hs-scrub input::-webkit-slider-runnable-track { height: 2px; background: var(--ink, #1A1916); border: 0; }
+.hs-scrub input::-moz-range-track { height: 2px; background: var(--ink, #1A1916); border: 0; }
+.hs-scrub input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 12px; height: 12px; margin-top: -5px; border: 0; border-radius: 2px; background: var(--ink, #1A1916); }
+.hs-scrub input::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 2px; background: var(--ink, #1A1916); }
+.hs-scrub input:focus { outline: none; }
 .hs-scrub input:focus-visible { outline: 2px solid var(--ink, #1A1916); outline-offset: 2px; }
-.hs-scrub p { margin: 0; font-family: ${MONO}; font-size: 13px; }
+.hs-scrub .hs-at { margin: 0 0 8px; font-family: ${MONO}; font-size: 13px; }
 .hs-node-selected { fill: var(--paper, #F5F2EA); stroke: var(--ink, #1A1916); stroke-width: 2; }
 .hs-decision { cursor: pointer; }
+.hs-decision:focus { outline: none; }
+.hs-hit { fill: transparent; stroke: none; }
+.hs-decision:focus-visible .hs-hit { stroke: var(--ink, #1A1916); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .hs-figure { margin: 0; }
-.hs-figure svg { display: block; width: 100%; height: auto; overflow: visible; }
+.hs-figure svg { display: block; overflow: visible; }
+.hs-frame > svg { width: 100%; max-width: var(--hs-w); min-width: calc(var(--hs-w) * 0.85); height: auto; }
+@media (max-width: 719px) { .hs-frame > svg { width: var(--hs-w); min-width: var(--hs-w); } }
 .hs-figure text { user-select: text; font-size: ${FONT_SIZE}px; }
 .hs-ink { stroke: var(--ink, #1A1916); }
 .hs-loss { stroke: var(--loss, #9A3B26); }
@@ -82,36 +97,42 @@ const STYLE = `
 .hs-fact { fill: var(--paper, #F5F2EA); stroke-width: 1.5; }
 .hs-label { fill: var(--ink, #1A1916); font-family: ${SANS}; }
 .hs-time { fill: var(--grey-1, #6B6861); font-family: ${MONO}; }
-.hs-figure [tabindex]:focus-visible { outline: 2px solid var(--ink, #1A1916); outline-offset: 2px; }
 .hs-figure figcaption { max-width: 62ch; margin-top: 8px; font-size: 13px; line-height: 24px; color: var(--grey-1, #6B6861); }
 .hs-figure figcaption p { margin: 0; }
-.hs-clear { margin-top: 16px; }
-.hs-clear button { font: inherit; font-size: 15px; padding: 4px 12px; color: var(--ink, #1A1916); background: var(--paper, #F5F2EA); border: 1px solid var(--ink, #1A1916); cursor: pointer; }
+.hs-legend { margin: 0; padding: 0; list-style: none; }
+.hs-legend li { display: flex; gap: 8px; align-items: baseline; }
+.hs-legend svg { flex: none; width: 24px; height: 16px; align-self: center; }
+.hs-clear { margin-top: 8px; }
+.hs-clear button, .hs-facilitate button { font: inherit; font-size: 15px; min-height: 44px; padding: 0 16px; color: var(--ink, #1A1916); background: var(--paper, #F5F2EA); border: 1px solid var(--ink, #1A1916); border-radius: 2px; cursor: pointer; }
 .hs-clear button[aria-pressed="true"] { background: var(--ink, #1A1916); color: var(--paper, #F5F2EA); }
 .hs-clear button:focus-visible { outline: 2px solid var(--ink, #1A1916); outline-offset: 2px; }
 .hs-gains { margin: 8px 0 0; padding-left: 0; list-style: none; max-width: 62ch; font-size: 15px; line-height: 24px; }
-.hs-gains li { margin: 0 0 8px; }
+.hs-gains li, .hs-gains p { margin: 0 0 8px; }
 .hs-gains .hs-gain-head { display: block; font-family: ${MONO}; font-size: 13px; color: var(--grey-1, #6B6861); }
 .hs-timeline { margin-top: 16px; }
-.hs-timeline summary { cursor: pointer; font-size: 15px; }
+.hs-timeline summary, .hs-habits-all summary { cursor: pointer; font-size: 15px; line-height: 24px; padding: 10px 0; }
+.hs-timeline summary:focus-visible, .hs-habits-all summary:focus-visible { outline: 2px solid var(--ink, #1A1916); outline-offset: 2px; }
 .hs-timeline ol { max-width: 62ch; margin: 8px 0 0; padding-left: 24px; font-size: 15px; line-height: 24px; }
 .hs-facilitate h3 { margin: 0 0 8px; font-size: 15px; font-weight: 500; }
 .hs-facilitate p, .hs-facilitate ul { max-width: 62ch; margin: 0 0 8px; font-size: 15px; line-height: 24px; }
 .hs-facilitate ul { padding-left: 24px; }
-.hs-facilitate button { font: inherit; font-size: 15px; padding: 4px 12px; color: var(--ink, #1A1916); background: var(--paper, #F5F2EA); border: 1px solid var(--ink, #1A1916); cursor: pointer; }
 .hs-facilitate button:focus-visible, .hs-facilitate textarea:focus-visible { outline: 2px solid var(--ink, #1A1916); outline-offset: 2px; }
-.hs-facilitate textarea { display: block; box-sizing: border-box; width: 100%; max-width: 62ch; margin-top: 8px; font: inherit; font-size: 15px; line-height: 24px; color: var(--ink, #1A1916); background: var(--paper, #F5F2EA); border: 1px solid var(--grey-1, #6B6861); }
+.hs-facilitate textarea { display: block; box-sizing: border-box; width: 100%; max-width: 62ch; margin-top: 8px; font: inherit; font-size: 15px; line-height: 24px; color: var(--ink, #1A1916); background: var(--paper, #F5F2EA); border: 1px solid var(--grey-1, #6B6861); border-radius: 2px; }
+.hs-habits-text p { max-width: 62ch; margin: 0 0 8px; font-size: 15px; line-height: 24px; }
 .hs-habits-wrap { overflow-x: auto; }
 .hs-habits { border-collapse: collapse; font-size: 15px; line-height: 24px; }
 .hs-habits caption { text-align: left; max-width: 62ch; padding-bottom: 8px; }
-.hs-habits th, .hs-habits td { text-align: left; vertical-align: top; padding: 4px 12px 4px 0; font-weight: 400; }
+.hs-habits th, .hs-habits td { text-align: left; vertical-align: top; padding: 4px 16px 4px 0; font-weight: 400; font-variant-numeric: tabular-nums; }
 .hs-habits thead th { border-bottom: 1px solid var(--ink, #1A1916); }
 .hs-habits .hs-habit-why { display: block; max-width: 24ch; font-size: 13px; line-height: 20px; }
+.hs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media print {
   .hs-replay { --paper: #F5F2EA; --ink: #1A1916; --grey-1: #6B6861; --grey-2: #A9A59B; --grey-3: #DDD9CF; --loss: #9A3B26; }
-  .hs-facilitate button, .hs-facilitate textarea { display: none; }
+  .hs-facilitate button, .hs-facilitate textarea, .hs-scrub input { display: none; }
+  .hs-frame { overflow: visible; }
   .hs-figure { break-inside: avoid; page-break-inside: avoid; }
   .hs-figure svg { max-height: 9in; }
+  .hs-frame > svg { min-width: 0; width: 100%; }
   .hs-loss { stroke: var(--ink, #1A1916); stroke-dasharray: ${DOTS}; }
   .hs-faded { stroke: var(--grey-2, #A9A59B); }
 }
@@ -151,19 +172,24 @@ export function ReplayView({ ledger, scenario, participants, names, formatTime, 
   const format = formatTime ?? String;
   const entries = useMemo(() => timelineText(layout, names, format), [layout, names, format]);
   const ordered = useMemo(() => [...layout.decisions].sort((a, b) => a.simTime - b.simTime), [layout.decisions]);
+  const closed = useMemo(() => layoutWorldlines(input), [input]);
+  // A clear line only means something when the record holds a message that took time or did not arrive.
+  const clearChanges = useMemo(
+    () => closed.signals.some((s) => s.fate !== "received" || s.arrivedAt !== s.sentAt),
+    [closed.signals],
+  );
+  const canClear = showCounterfactual && clearChanges;
   const gains = useMemo(() => {
-    if (!showCounterfactual || !clearOn) return [];
+    if (!canClear || !clearOn) return null;
     const labelOf = new Map(layout.lines.map((l) => [l.id, l.label]));
-    return ordered.map((d) => {
+    return ordered.flatMap((d) => {
       const ids = gainAt(ledger, d.actor, d.simTime);
+      if (ids.length === 0) return [];
       const who = labelOf.get(d.actor) ?? d.actor;
-      const text =
-        ids.length === 0
-          ? "Nothing more would have arrived."
-          : `With a clear line, ${who} would also have had: ${ids.map((id) => names?.[id] ?? id).join(", ")}.`;
-      return { id: d.id, head: `${format(d.simTime)}, ${d.label}`, text };
+      const text = `With a clear line, ${who} would also have had: ${ids.map((id) => names?.[id] ?? id).join(", ")}.`;
+      return [{ id: d.id, head: `${format(d.simTime)}, ${d.label}`, text }];
     });
-  }, [showCounterfactual, clearOn, layout.lines, ordered, ledger, names, format]);
+  }, [canClear, clearOn, layout.lines, ordered, ledger, names, format]);
   const habitRows = useMemo(() => {
     if (!showHabits) return [];
     const rows = layout.lines.map((l) => ({ id: l.id, label: l.label, history: l.history }));
@@ -172,6 +198,13 @@ export function ReplayView({ ledger, scenario, participants, names, formatTime, 
   }, [showHabits, layout.lines, layout.decisions, ledger, habitOptions]);
   const summary = useMemo(() => (showSummary ? summarise(input, format) : ""), [showSummary, input, format]);
   const prompts = showPrompts ? scenario.discussionPrompts.slice(0, 3) : [];
+  const frame = useMemo(() => axisFrame(layout, format), [layout, format]);
+  const timelineRef = useRef<HTMLDetailsElement | null>(null);
+  useEffect(() => {
+    // On a phone the diagram scrolls sideways, so the text timeline opens by default.
+    const mq = typeof window === "undefined" || typeof window.matchMedia !== "function" ? null : window.matchMedia("(max-width: 719px)");
+    if (mq?.matches === true && timelineRef.current !== null) timelineRef.current.open = true;
+  }, []);
   useEffect(() => {
     if (fallback) fieldRef.current?.select();
   }, [fallback]);
@@ -194,8 +227,8 @@ export function ReplayView({ ledger, scenario, participants, names, formatTime, 
       </figure>
     );
   }
-  const { view, time } = layout;
-  const gutter = 64 - 12;
+  const { time } = layout;
+  const roles = layout.lines.filter((l) => l.kind === "role");
   const clear = (): void => {
     setAt(null);
     setFocus(null);
@@ -220,6 +253,7 @@ export function ReplayView({ ledger, scenario, participants, names, formatTime, 
   };
   const scrubText = at === null ? "End of the record" : `At ${format(at)}`;
   return (
+    <TimeUnitContext.Provider value={frame.unit}>
     <div
       className="hs-replay"
       onKeyDown={(e) => {
@@ -229,24 +263,27 @@ export function ReplayView({ ledger, scenario, participants, names, formatTime, 
       <style>{STYLE}</style>
       <div className="hs-main">
     <figure className="hs-figure">
+      <div className="hs-frame">
       <svg
         role="group"
         aria-label={`Replay: ${scenario.title}`}
-        viewBox={`0 0 ${view.width} ${view.height}`}
-        style={{ width: "100%", height: "auto" }}
+        viewBox={`${frame.minX} 0 ${frame.width} ${frame.height}`}
+        style={{ ["--hs-w" as string]: `${frame.width}px` }}
       >
         <g aria-hidden="true">
-          {time.ticks.map((t) => {
-            const y = timeToY(time, t);
-            return (
-              <g key={`t:${t}`}>
-                <line className="hs-axis" x1={gutter + 4} x2={gutter + 10} y1={y} y2={y} />
-                <text className="hs-time" x={gutter} y={y + 4} textAnchor="end">
-                  {format(t)}
-                </text>
-              </g>
-            );
-          })}
+          {frame.title === null ? null : (
+            <text className="hs-time" x={TEXT_X} y={time.top - 24} textAnchor="end">
+              {frame.title}
+            </text>
+          )}
+          {frame.ticks.map((k) => (
+            <g key={`t:${k.t}`}>
+              <line className="hs-axis" x1={TICK_X0} x2={TICK_X1} y1={k.y} y2={k.y} />
+              <text className="hs-time" x={TEXT_X} y={k.y + 4} textAnchor="end">
+                {k.text}
+              </text>
+            </g>
+          ))}
         </g>
         <g aria-hidden="true">
           {layout.signals.map((s) => (
@@ -316,7 +353,18 @@ export function ReplayView({ ledger, scenario, participants, names, formatTime, 
               ))}
             {layout.decisions
               .filter((d) => d.actor === line.id)
-              .map((d) => (
+              .map((d) => {
+                const rows = wrapLabel(d.label);
+                const box = labelBox(d.label, d.labelX, d.labelY, d.side);
+                const hit = {
+                  x0: Math.min(box.x0, d.x - 4) - 4,
+                  x1: Math.max(box.x1, d.x + 4) + 4,
+                  y0: Math.min(box.y0, d.y - 6) - 4,
+                  y1: Math.max(box.y1, d.y + 6) + 4,
+                };
+                const edge = d.side === "right" ? d.labelX - 4 : d.labelX + 4;
+                const moved = Math.abs(d.labelY - d.y) > 2 || Math.abs(edge - d.x) > 20;
+                return (
                 <g
                   key={`d:${d.id}`}
                   className="hs-decision"
@@ -332,9 +380,8 @@ export function ReplayView({ ledger, scenario, participants, names, formatTime, 
                   onClick={() => toggle(d.id, d.actor, d.simTime)}
                   onKeyDown={(e) => onNodeKey(e, d.id, d.actor, d.simTime)}
                 >
-                  {Math.abs(d.labelY - d.y) > 2 ? (
-                    <line className="hs-leader" x1={d.x} y1={d.y} x2={d.labelX} y2={d.labelY} />
-                  ) : null}
+                  <rect className="hs-hit" x={hit.x0} y={hit.y0} width={hit.x1 - hit.x0} height={hit.y1 - hit.y0} />
+                  {moved ? <line className="hs-leader" x1={d.x} y1={d.y} x2={edge} y2={d.labelY} /> : null}
                   <rect className={selectedId === d.id ? "hs-node hs-node-selected" : "hs-node"} x={d.x - 4} y={d.y - 6} width={8} height={12} />
                   <text
                     className="hs-label"
@@ -342,24 +389,60 @@ export function ReplayView({ ledger, scenario, participants, names, formatTime, 
                     y={d.labelY + 4}
                     textAnchor={d.side === "right" ? "start" : "end"}
                   >
-                    {d.label}
+                    {rows.map((r, i) => (
+                      <tspan key={i} x={d.labelX} dy={i === 0 ? 0 : LABEL_LINE}>
+                        {r}
+                      </tspan>
+                    ))}
                   </text>
                 </g>
-              ))}
+                );
+              })}
           </g>
         ))}
       </svg>
+      </div>
       <figcaption>
-        {layout.legend.map((k) => (
-          <p key={k.id}>{k.text}</p>
-        ))}
+        <ul className="hs-legend">
+          {layout.legend.map((k) => (
+            <li key={k.id}>
+              <Swatch id={k.id} />
+              <span>{k.text}</span>
+            </li>
+          ))}
+          {roles.length > 1
+            ? roles.map((l) => (
+                <li key={`role:${l.id}`}>
+                  <svg viewBox="0 0 24 16" aria-hidden="true">
+                    <line
+                      className={lineClass(l)}
+                      x1={12}
+                      x2={12}
+                      y1={0}
+                      y2={16}
+                      strokeWidth={l.style.strokeWidth}
+                      {...(l.style.dash === "" ? {} : { strokeDasharray: l.style.dash })}
+                    />
+                  </svg>
+                  <span>{`${l.label}: ${describeLine(l)}.`}</span>
+                </li>
+              ))
+            : null}
+        </ul>
         {layout.limits.map((l) => (
           <p key={l.participants.join("\u0000")}>{l.text}</p>
         ))}
       </figcaption>
     </figure>
+      </div>
+      <div className="hs-controls">
       <div className="hs-scrub">
         <label htmlFor="hs-moment">Moment in the record</label>
+        {at === null ? (
+          <p className="hs-hint" id="hs-moment-hint">
+            Select a decision, or move the slider, to see what had reached each person at that moment.
+          </p>
+        ) : null}
         <input
           id="hs-moment"
           type="range"
@@ -368,6 +451,7 @@ export function ReplayView({ ledger, scenario, participants, names, formatTime, 
           step={1}
           value={at ?? time.end}
           aria-valuetext={scrubText}
+          {...(at === null ? { "aria-describedby": "hs-moment-hint" } : {})}
           onChange={(e) => {
             const v = Number(e.target.value);
             setAt(v >= time.end ? null : v);
@@ -375,25 +459,22 @@ export function ReplayView({ ledger, scenario, participants, names, formatTime, 
             setSelectedId(null);
           }}
         />
-        <p>{scrubText}</p>
+        {at === null ? null : <p className="hs-at">{scrubText}</p>}
       </div>
-      {showCounterfactual ? (
+      <div className="hs-side" aria-live="polite">
+        {sentences.map((t, i) => (
+          <p key={i}>{t}</p>
+        ))}
+      </div>
+      {canClear ? (
         <div className="hs-clear">
           <button type="button" aria-pressed={clearOn} onClick={() => setClearOn((v) => !v)}>
-            Clear line
+            Show a clear line
           </button>
         </div>
       ) : null}
-      </div>
-      <div className="hs-side">
-        {at === null ? (
-          <p>Select a decision, or move the slider, to see what had reached each person at that moment.</p>
-        ) : (
-          sentences.map((t, i) => <p key={i}>{t}</p>)
-        )}
-      </div>
-      {gains.length > 0 ? (
-        <ul className="hs-gains hs-wide" aria-label="With a clear line">
+      {gains !== null && gains.length > 0 ? (
+        <ul className="hs-gains" aria-label="With a clear line">
           {gains.map((g) => (
             <li key={g.id}>
               <span className="hs-gain-head">{g.head}</span>
@@ -402,6 +483,12 @@ export function ReplayView({ ledger, scenario, participants, names, formatTime, 
           ))}
         </ul>
       ) : null}
+      {gains !== null && gains.length === 0 ? (
+        <div className="hs-gains">
+          <p>With a clear line, nothing more would have reached anyone before their choices.</p>
+        </div>
+      ) : null}
+      </div>
       {prompts.length > 0 ? (
         <div className="hs-facilitate hs-wide">
           <h3>Discussion prompts</h3>
@@ -425,11 +512,24 @@ export function ReplayView({ ledger, scenario, participants, names, formatTime, 
         </div>
       ) : null}
       {showHabits ? (
-        <div className="hs-habits-wrap hs-wide">
-          <HabitsTable
-            habits={habitRows}
-            participants={layout.lines.map((l) => ({ id: l.id, label: l.label, history: l.history }))}
-          />
+        <div className="hs-facilitate hs-wide">
+          <h3>Channel habits</h3>
+          <div className="hs-habits-text">
+            {layout.lines.map((l) => (
+              <p key={l.id}>
+                {habitSentences(l.label, habitRows.find((h) => h.participant === l.id), l.history, frame.unit).join(" ")}
+              </p>
+            ))}
+          </div>
+          <details className="hs-habits-all">
+            <summary>All figures</summary>
+            <div className="hs-habits-wrap">
+              <HabitsTable
+                habits={habitRows}
+                participants={layout.lines.map((l) => ({ id: l.id, label: l.label, history: l.history }))}
+              />
+            </div>
+          </details>
         </div>
       ) : null}
       {shareUrl !== undefined ? (
@@ -442,7 +542,7 @@ export function ReplayView({ ledger, scenario, participants, names, formatTime, 
           ) : null}
         </div>
       ) : null}
-      <details className="hs-timeline hs-wide">
+      <details className="hs-timeline hs-wide" ref={timelineRef}>
         <summary>Text timeline</summary>
         <ol>
           {entries.map((e, i) => (
@@ -451,5 +551,30 @@ export function ReplayView({ ledger, scenario, participants, names, formatTime, 
         </ol>
       </details>
     </div>
+    </TimeUnitContext.Provider>
+  );
+}
+
+/** "solid line", "dashed, heavier line". Built from the style; no hue is ever named. */
+function describeLine(l: Worldline): string {
+  const dash = l.style.dash === "" ? "solid" : l.style.dash.startsWith("2") ? "dotted" : "dashed";
+  return l.style.strokeWidth > 2 ? `${dash}, heavier line` : `${dash} line`;
+}
+
+/** The legend swatch for one key, drawn with the diagram's own marks. */
+function Swatch({ id }: { id: LegendKey["id"] }): ReactElement {
+  return (
+    <svg viewBox="0 0 24 16" aria-hidden="true">
+      {id === "decision" ? <rect className="hs-node" x={8} y={2} width={8} height={12} /> : null}
+      {id === "fact" ? <circle className="hs-fact hs-ink" cx={12} cy={8} r={4} /> : null}
+      {id === "signal" ? <line className="hs-ink" x1={2} y1={2} x2={22} y2={14} strokeWidth={1.5} /> : null}
+      {id === "lost" ? <line className="hs-loss" x1={2} y1={2} x2={14} y2={9} strokeWidth={1.5} strokeDasharray={DOTS} /> : null}
+      {id === "arrival" ? (
+        <>
+          <line className="hs-line-ink" x1={16} y1={0} x2={16} y2={16} strokeWidth={1} />
+          <line className="hs-ink" x1={4} y1={8} x2={16} y2={8} strokeWidth={1.5} />
+        </>
+      ) : null}
+    </svg>
   );
 }

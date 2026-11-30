@@ -4,7 +4,8 @@ import type { ParticipantId } from "../engine/types";
 import { clearLine } from "../ledger/clear-line";
 import { buildLedger, contradictedIds, firstLoss, receivedAt } from "../ledger/ledger";
 import type { LedgerEvent, Settled } from "../ledger/ledger";
-import { spreadLabels } from "./declutter";
+import { spreadBoxes } from "./declutter";
+import { LABEL_LINE, labelHeight, labelWidth, wrapLabel } from "./labels";
 import { formatClearLineLimit, formatLimit, resolveParticipants, styleFor } from "./participants";
 import type {
   ArrivalMark,
@@ -24,7 +25,12 @@ import type {
 import { VIEW } from "./types";
 
 const TICK_LENGTH = 16;
-const LABEL_OFFSET = 12;
+const LABEL_OFFSET = 20;
+/** Width of the band the worldlines share; the label gutters sit outside it. */
+const BAND = VIEW.width - VIEW.left - VIEW.right;
+/** Smallest outer margin, and the space kept between a label and the edge of the view. */
+const EDGE = 24;
+const LABEL_PAD = 8;
 /** Past this many decisions, labels fall back to their position and the text timeline carries the text. */
 const MAX_TEXT_LABELS = 40;
 
@@ -50,6 +56,8 @@ function niceTicks(start: number, end: number): number[] {
       break;
     }
   }
+  // Whole units only: a step under 1 would print fractions on the axis.
+  step = Math.max(1, Math.round(step));
   const first = Math.ceil(start / step - 1e-9);
   const last = Math.floor(end / step + 1e-9);
   const ticks: number[] = [];
@@ -107,10 +115,26 @@ export function layoutWorldlines(input: WorldlineInput, options: LayoutOptions =
   const closed = at === null || end <= start || (at >= end && (options.focus ?? null) === null);
   const cursor = closed ? null : Math.max(at as number, start);
 
-  // x by order, in equal columns.
-  const column = (VIEW.width - VIEW.left - VIEW.right) / Math.max(1, participants.length);
+  // Decision labels go in a gutter outside the worldlines: the last line's to the right
+  // (when there is more than one line), every other line's to the left. Signals only run
+  // between lines, so nothing but a label's own leader enters a gutter.
+  const lastIndex = participants.length - 1;
+  const sideOf = (actor: ParticipantId): "left" | "right" =>
+    participants.length > 1 && byId.get(actor) === participants[lastIndex] ? "right" : "left";
+  const labelText = (title: string, i: number): string =>
+    decisionEvents.length > MAX_TEXT_LABELS ? String(i + 1) : title;
+  const widest = { left: 0, right: 0 };
+  decisionEvents.forEach((e, i) => {
+    const side = sideOf(e.actor as ParticipantId);
+    widest[side] = Math.max(widest[side], labelWidth(wrapLabel(labelText(e.title, i))));
+  });
+  // x by order, in equal columns. Half a column is already free outside the outer lines.
+  const column = BAND / Math.max(1, participants.length);
+  const gutter = (w: number): number => (w === 0 ? EDGE : Math.max(EDGE, w + LABEL_OFFSET + LABEL_PAD - column / 2));
+  const leftGutter = gutter(widest.left);
+  const rightGutter = gutter(widest.right);
   const xs = new Map<ParticipantId, number>();
-  participants.forEach((p, i) => xs.set(p.id, VIEW.left + (i + 0.5) * column));
+  participants.forEach((p, i) => xs.set(p.id, leftGutter + (i + 0.5) * column));
   const xOf = (id: ParticipantId): number => xs.get(id) as number;
 
   // Group the events by message id.
@@ -311,11 +335,12 @@ export function layoutWorldlines(input: WorldlineInput, options: LayoutOptions =
 
   // Decisions, with labels spread per line.
   const decisions: DecisionNode[] = [];
-  const lastIndex = participants.length - 1;
-  const groups = new Map<ParticipantId, DecisionNode[]>();
+  const groups = new Map<"left" | "right", DecisionNode[]>();
+  const firstX = participants.length === 0 ? 0 : xOf((participants[0] as { id: ParticipantId }).id);
+  const lastX = participants.length === 0 ? 0 : xOf((participants[lastIndex] as { id: ParticipantId }).id);
   for (const e of decisionEvents) {
     const actor = e.actor as ParticipantId;
-    const side: "left" | "right" = participants.length > 1 && byId.get(actor) === participants[lastIndex] ? "left" : "right";
+    const side = sideOf(actor);
     const x = xOf(actor);
     const node: DecisionNode = {
       id: e.id,
@@ -324,23 +349,29 @@ export function layoutWorldlines(input: WorldlineInput, options: LayoutOptions =
       x,
       y: y(e.simTime),
       side,
-      labelX: side === "right" ? x + LABEL_OFFSET : x - LABEL_OFFSET,
+      // Every label on a side starts at the same edge, just outside the outer line.
+      labelX: side === "right" ? lastX + LABEL_OFFSET : firstX - LABEL_OFFSET,
       labelY: y(e.simTime),
-      label: decisionEvents.length > MAX_TEXT_LABELS ? String(decisions.length + 1) : e.title,
+      label: labelText(e.title, decisions.length),
       selected: false,
     };
     decisions.push(node);
-    push(groups, actor, node);
+    push(groups, side, node);
   }
+  let labelBottom = 0;
   for (const group of groups.values()) {
-    const spread = spreadLabels(
+    // A label's box runs from 7 above its position to 8 below its last baseline.
+    const heights = group.map((n) => labelHeight(wrapLabel(n.label).length));
+    const spread = spreadBoxes(
       group.map((n) => n.labelY),
-      VIEW.minLabelGap,
+      heights,
+      VIEW.minLabelGap - LABEL_LINE + 1,
       time.top,
       time.bottom,
     );
     group.forEach((n, i) => {
       n.labelY = spread[i] as number;
+      labelBottom = Math.max(labelBottom, n.labelY - 7 + (heights[i] as number));
     });
   }
 
@@ -385,28 +416,30 @@ export function layoutWorldlines(input: WorldlineInput, options: LayoutOptions =
     };
   });
 
-  // Legend: only what is on the page.
+  // Legend: only what is on the page, in one order for both apps.
   const legend: LegendKey[] = [];
+  if (decisions.length > 0) legend.push({ id: "decision", text: "A square is a decision." });
+  if (knowledge.length > 0) legend.push({ id: "fact", text: "A circle is a fact learned." });
   if (signals.some((s) => !s.dotted)) {
-    legend.push({ id: "signal", text: "A line from sender to receiver. Its vertical length is the delay." });
+    legend.push({ id: "signal", text: "A line runs from sender to receiver. Its drop is the delay." });
   }
   const neverArrived = signals.some((s) => s.fate === "never-arrived");
   if (signals.some((s) => s.dotted) || arrivals.some((a) => a.dotted)) {
     legend.push({
       id: "lost",
       text:
-        "A dotted line did not arrive and stops short of the receiver." +
-        (neverArrived ? " The length of a never-arrived line is not a delay." : ""),
+        "A dotted line in the loss colour did not arrive. It stops short of the receiver." +
+        (neverArrived ? " The length of a line that never arrived is not a delay." : ""),
     });
   }
   if (arrivals.length > 0) {
     legend.push({ id: "arrival", text: "A tick on a line marks something that arrived. When it was sent is not known." });
   }
-  if (decisions.length > 0) legend.push({ id: "decision", text: "A square marks a decision." });
-  if (knowledge.length > 0) legend.push({ id: "fact", text: "A circle marks a fact learned." });
-
   return {
-    view: { width: VIEW.width, height: VIEW.height },
+    view: {
+      width: leftGutter + BAND + rightGutter,
+      height: Math.max(VIEW.height, Math.ceil(labelBottom + LABEL_PAD)),
+    },
     time,
     lines,
     signals,

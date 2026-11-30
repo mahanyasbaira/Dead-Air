@@ -56,7 +56,7 @@ describe("ReplayView keyboard", () => {
     const { container } = show();
     const order = focusables(container).map((el) => nameOf(el).trim());
     const at = (needle: RegExp) => order.findIndex((s) => needle.test(s));
-    const idx = [/Title d1/, /Title d2/, /Moment in the record/, /^Clear line$/, /^Copy summary$/, /^Copy link$/, /^Text timeline$/].map(at);
+    const idx = [/Title d1/, /Title d2/, /Moment in the record/, /^Show a clear line$/, /^Copy summary$/, /^Copy link$/, /^Text timeline$/].map(at);
     expect(idx.every((i) => i >= 0)).toBe(true);
     expect([...idx].sort((x, y) => x - y)).toEqual(idx);
     for (const el of container.querySelectorAll<HTMLElement>("[tabindex]")) {
@@ -99,7 +99,7 @@ describe("ReplayView keyboard", () => {
 
   it("toggles the clear line from the keyboard-reachable button", () => {
     show();
-    const button = screen.getByRole("button", { name: "Clear line" });
+    const button = screen.getByRole("button", { name: "Show a clear line" });
     button.focus();
     expect(button.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(button); // a native button turns Enter and Space into click
@@ -113,7 +113,7 @@ describe("ReplayView keyboard", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     show();
-    const paragraph = summarise({ ledger, scenario }, fmt);
+    const paragraph = summarise({ ledger, scenario, names }, fmt);
     fireEvent.click(screen.getByRole("button", { name: "Copy summary" }));
     fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(paragraph));

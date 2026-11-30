@@ -15,6 +15,11 @@ export interface Missing {
   elsewhere: readonly string[];
 }
 
+/** "a", "a and b", "a, b and c". */
+function joinAnd(items: readonly string[]): string {
+  if (items.length <= 1) return items.join("");
+  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1] as string}`;
+}
 function sorted(ids: Iterable<string>): string[] {
   return [...new Set(ids)].sort();
 }
@@ -53,7 +58,7 @@ export function momentSentences(
   const label = participants.find((p) => p.id === f)?.label ?? f;
   const names = input.names ?? {};
   const name = (id: string): string => names[id] ?? id;
-  const list = (ids: readonly string[]): string => ids.map(name).join(", ");
+  const list = (ids: readonly string[]): string => joinAnd(ids.map(name));
 
   const limited = new Set(participants.filter((p) => p.history === "arrivals-only").map((p) => p.id));
   const senderOf = new Map<string, ParticipantId>();
@@ -66,11 +71,11 @@ export function momentSentences(
   const out: string[] = [];
   out.push(
     known.length === 0
-      ? `At ${fmt(t)}, ${label} had nothing yet.`
-      : `At ${fmt(t)}, ${label} had ${known.length} ${known.length === 1 ? "thing" : "things"}: ${list(known)}.`,
+      ? `At ${fmt(t)}, nothing had reached ${label} yet.`
+      : `At ${fmt(t)}, ${label} knew about ${list(known)}.`,
   );
-  if (inTransit.length > 0) out.push(`Not yet arrived: ${list(inTransit)}.`);
-  if (missing.lost.length > 0) out.push(`Lost on the way: ${list(missing.lost)}.`);
-  if (missing.elsewhere.length > 0) out.push(`Known elsewhere: ${list(missing.elsewhere)}.`);
+  if (inTransit.length > 0) out.push(`Still on the way to ${label}: ${list(inTransit)}.`);
+  if (missing.lost.length > 0) out.push(`Lost on the way to ${label}: ${list(missing.lost)}.`);
+  if (missing.elsewhere.length > 0) out.push(`Known to others, not to ${label}: ${list(missing.elsewhere)}.`);
   return out;
 }

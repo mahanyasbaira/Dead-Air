@@ -43,7 +43,7 @@ const show = (events: LedgerEvent[], extra: Record<string, unknown> = {}) =>
       {...extra}
     />,
   );
-const toggle = () => screen.getByRole("button", { name: "Clear line" });
+const toggle = () => screen.getByRole("button", { name: "Show a clear line" });
 const lines = (c: HTMLElement, fate: string) => c.querySelectorAll(`line[data-fate="${fate}"]`).length;
 
 describe("ReplayView clear line", () => {
@@ -61,10 +61,29 @@ describe("ReplayView clear line", () => {
     expect(screen.getByText("With a clear line, Participant 1 would also have had: Message one.")).toBeTruthy();
   });
 
-  it("says plainly that nothing more would have arrived when nothing was lost", () => {
+  it("is absent when nothing was delayed or lost, because a clear line would change nothing", () => {
     show(clean);
+    expect(screen.queryByRole("button", { name: "Show a clear line" })).toBeNull();
+  });
+  it("shows rows only for decisions that would have had more, else one sentence", () => {
+    // Delayed, but it arrives before both decisions: nobody gains anything.
+    show([
+      { kind: "sent", messageId: "m1", sender: "b", recipient: "a", simTime: 2 },
+      { kind: "outcome", messageId: "m1", outcome: "received", simTime: 4 },
+    ]);
     fireEvent.click(toggle());
-    expect(screen.getAllByText("Nothing more would have arrived.")).toHaveLength(2);
+    expect(screen.queryByRole("list", { name: "With a clear line" })).toBeNull();
+    expect(screen.getAllByText("With a clear line, nothing more would have reached anyone before their choices.")).toHaveLength(1);
+    cleanup();
+    // Only d1 (a at 5) gains m1; d2 (b at 9) gains nothing, so it has no row.
+    show([
+      { kind: "sent", messageId: "m1", sender: "b", recipient: "a", simTime: 2 },
+      { kind: "outcome", messageId: "m1", outcome: "received", simTime: 8 },
+    ]);
+    fireEvent.click(toggle());
+    const rows = screen.getByRole("list", { name: "With a clear line" }).querySelectorAll("li");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.textContent).toContain("Participant 1 would also have had: Message one.");
   });
 
   it("removes the lost lines while on and restores them when toggled back", () => {
@@ -91,7 +110,7 @@ describe("ReplayView clear line", () => {
 
   it("is absent when the counterfactual section is off", () => {
     show(lossy, { sections: { counterfactual: false } });
-    expect(screen.queryByRole("button", { name: "Clear line" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show a clear line" })).toBeNull();
   });
 
   it("never gives advice in any sentence", () => {

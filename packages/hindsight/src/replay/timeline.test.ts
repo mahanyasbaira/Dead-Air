@@ -45,7 +45,7 @@ describe("timelineText", () => {
       [people[0]!, { id: "b", label: "Bo", history: "arrivals-only" }],
     );
     const text = (id: string) => entries.find((e) => e.id === id)!.text;
-    expect(text("m1")).toContain("sent at t10, arrived t14");
+    expect(text("m1")).toContain("sent at t10, arrived at t14");
     expect(text("m2")).toContain("sent at t20, did not arrive");
     expect(text("m3")).toContain("arrived at t30, send time not known");
     expect(text("m3")).not.toContain("sent at");
@@ -63,7 +63,7 @@ describe("timelineText", () => {
     const events = [send("m", 0), out("m", "received", 40)];
     const closed = run(events);
     expect(closed.some((e) => e.kind === "decision" && e.text.includes("Ann decided: Call back"))).toBe(true);
-    expect(closed.find((e) => e.id === "m")!.text).toContain("arrived t40");
+    expect(closed.find((e) => e.id === "m")!.text).toContain("arrived at t40");
     const mid = run(events, people, 10);
     expect(mid.find((e) => e.id === "m")!.text).toContain("sent at t0, on its way");
   });
