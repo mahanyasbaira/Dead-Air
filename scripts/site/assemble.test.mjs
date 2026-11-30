@@ -1,11 +1,11 @@
-// Feature: skeleton, task 6.1. Assembly on a temp directory, plus landing page checks.
+// Feature: skeleton, tasks 6.1, 6.4 and 6.6. Assembly on a temp directory. Landing copy checks: landing.test.mjs.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { assemble } from "./assemble.mjs";
+import { assemble, assembleSite, SITE_FONTS } from "./assemble.mjs";
 
 const script = fileURLToPath(new URL("./assemble.mjs", import.meta.url));
 const dirs = [];
@@ -17,6 +17,10 @@ function fixture(skip) {
     mkdirSync(join(root, d, "assets"), { recursive: true });
     writeFileSync(join(root, d, "index.html"), d);
     writeFileSync(join(root, d, "assets/a.js"), "x");
+  }
+  if (skip !== SITE_FONTS.from) {
+    mkdirSync(join(root, SITE_FONTS.from), { recursive: true });
+    for (const f of SITE_FONTS.files) writeFileSync(join(root, SITE_FONTS.from, f), f);
   }
   return root;
 }
@@ -65,18 +69,32 @@ describe("assemble", () => {
   });
 });
 
-describe("landing page", () => {
-  const html = readFileSync(new URL("../../site/index.html", import.meta.url), "utf8");
-  it("has lang, title, a main landmark and a skip link", () => {
-    expect(html).toMatch(/<html lang="en">/);
-    expect(html).toMatch(/<title>[^<]+<\/title>/);
-    expect(html).toMatch(/<main id="main">/);
-    expect(html).toContain('href="#main"');
+describe("site fonts and 404", () => {
+  it("copies the Plex files and OFL.txt into dist/fonts", () => {
+    const root = fixture();
+    assemble(root);
+    for (const f of SITE_FONTS.files) expect(readFileSync(join(root, "dist/fonts", f), "utf8")).toBe(f);
+    expect(SITE_FONTS.files).toContain("OFL.txt");
   });
-  it("links both apps, states the practice notice once, and uses no script", () => {
-    expect(html).toContain('href="/night-desk/"');
-    expect(html).toContain('href="/dead-air/"');
-    expect(html.match(/does not replace your organisation's own training/g)).toHaveLength(1);
-    expect(html).not.toMatch(/<script/i);
+
+  it("names a missing font file and leaves dist untouched", () => {
+    const root = fixture(SITE_FONTS.from);
+    mkdirSync(join(root, "dist"));
+    writeFileSync(join(root, "dist/keep.txt"), "k");
+    expect(() => assemble(root)).toThrow(/apps\/night-desk\/public\/fonts\/IBMPlexSans-Regular\.woff2/);
+    expect(existsSync(join(root, "dist/keep.txt"))).toBe(true);
+  });
+
+  it("every /fonts/ and root-relative URL in the real site pages resolves after assembly", () => {
+    const repo = fileURLToPath(new URL("../../", import.meta.url));
+    const out = mkdtempSync(join(tmpdir(), "site-"));
+    dirs.push(out);
+    assembleSite(repo, out);
+    expect(existsSync(join(out, "404.html"))).toBe(true);
+    const text = ["index.html", "404.html", "site.css"].map((f) => readFileSync(join(out, f), "utf8")).join("\n");
+    const local = [...text.matchAll(/(?:href="|url\(")(\/[^"#]*)/g)].map((m) => m[1]).filter((u) => !u.endsWith("/"));
+    expect(local).toContain("/fonts/IBMPlexSans-Regular.woff2");
+    expect(local).toContain("/site.css");
+    for (const u of local) expect(existsSync(join(out, u)), u).toBe(true);
   });
 });

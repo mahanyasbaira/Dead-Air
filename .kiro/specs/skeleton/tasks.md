@@ -267,6 +267,50 @@ confirmed re-run evidence, never on an assertion. Move files with `mv`, not `git
     below the floor). Test: `prototype-removed.test.mjs` asserts the three files are
     absent. _Req 6.2._
 
+  - [ ] 6.3 **Landing copy and actions.** Replace the landing page's headline and
+    subline with "Practise your first RA duty night before it happens." and "Ten
+    minutes of calls, knocks and texts, then a replay of what you knew at each
+    choice."; delete both status lines; add one primary link styled as a button,
+    "Practise a duty night (10 min)", to `/night-desk/`; a text link "The same kit,
+    over sound: Dead Air" to `/dead-air/`; a text link "How it's built: the Hindsight
+    kit" to the kit's folder in the repository. Test: `landing.test.mjs` asserts the
+    exact `h1` and subline, one element with the primary class and its `href`, both
+    links' text and targets, and none of "in progress", "no playable", "prototype".
+    _Req 6.3, 6.4, 6.5, 6.6._
+
+  - [ ] 6.4 **Fonts on the landing page.** Add `@font-face` for Plex Sans 400 and
+    500 and Plex Mono 400 from `/fonts/` with `font-display: swap`. In `assemble.mjs`
+    add `SITE_FONTS` and `assembleSite(root, out)`, which copies `site/` and
+    `apps/night-desk/public/fonts/` (with `OFL.txt`) into `out`; `assemble` calls it
+    for `dist/`. Test: in `landing.test.mjs`, every `@font-face` has
+    `font-display: swap`, no `http` URL appears in the page; in `assemble.test.mjs`,
+    the fonts and `OFL.txt` land in `dist/fonts/`, every `/fonts/` URL in the site
+    pages exists in the assembled output, and a missing font folder fails naming it.
+    _Req 6.7._
+
+  - [ ] 6.5 **Grid, still and one notice.** 12-column grid: text in columns 1 to 6,
+    an inline SVG still of a Night Desk replay with one loss line in columns 7 to 12,
+    stacked under 720 px; a `figcaption` as its text equivalent; the practice notice
+    once, in the footer. Test: `landing.test.mjs` asserts the 720 px media query, the
+    `grid-column` spans, one `figure` with a `figcaption`, exactly one loss-coloured
+    line in the SVG, and the notice once inside `footer`. Screenshots at 1440 and
+    390 px, light and dark, in `docs/evidence/landing-batch1/`. _Req 6.8, 6.9._
+
+  - [ ] 6.6 **404 page.** Add `site/404.html` in the same tokens and fonts with a
+    link to `/`. Test: `landing.test.mjs` asserts `lang`, a `title`, one `h1`, a link
+    to `/`, the `@font-face` rules, and that `assemble` copies it to `dist/404.html`.
+    _Req 6.10._
+  - [ ] 6.7 **The still is the real replay.** Redraw the still in `site/index.html`
+    from `layoutWorldlines` over the guided first night played along its guide:
+    lanes "You (Jo Marlowe)", "Duty phone", "Floor chat" (Ms Alder has no marks and
+    is left out), the four decisions with their own labels at 11:10, 11:15, 11:18 and
+    11:28 pm, ticks at 11:10, 11:15, 11:20 and 11:25 pm, Priya's text level (it
+    arrives at once), the floor chat's message slanting from 11:13 to 11:15 pm, and
+    Sam's text as one dotted loss line from the duty phone at 11:24 pm that stops
+    short. No "away" lane. Test: `still.test.mjs` compares each element against the
+    layout as Req 6.11 states. Retake the four landing screenshots in
+    `docs/evidence/landing-batch1/`. _Req 6.9, 6.11._
+
 - [ ] 7. **Phase G: close-out**
 
   - [ ] 7.1 **Evidence and final check.** Run `pnpm typecheck`, `pnpm test`,
@@ -301,6 +345,15 @@ confirmed re-run evidence, never on an assertion. Move files with `mv`, not `git
 | 5.3 | README shows adding a third app | 5.4 | none (document) |
 | 6.1 | One static site at `/`, `/night-desk`, `/dead-air` | 6.1 | none (example) |
 | 6.2 | Prototype UI removed at first playable Night Desk | 6.2 | none (example) |
+| 6.3 | Landing headline and subline, exact | 6.3 | none (example) |
+| 6.4 | One primary action to `/night-desk/` | 6.3 | none (example) |
+| 6.5 | Dead Air link and kit link | 6.3 | none (example) |
+| 6.6 | No status lines | 6.3 | none (example) |
+| 6.7 | Self-hosted Plex, `font-display: swap`, fonts in `dist/fonts/` | 6.4 | none (example) |
+| 6.8 | Practice notice once, in the footer | 6.5 | none (example) |
+| 6.9 | Text in columns 1 to 6, replay still in 7 to 12, stacks under 720 px | 6.5 | none (example) |
+| 6.10 | Styled 404 linking home | 6.6 | none (example) |
+| 6.11 | The still redraws the guided night's real replay layout | 6.7 | none (example) |
 
 ## Notes for other specs (not edited here)
 
@@ -350,8 +403,10 @@ confirmed re-run evidence, never on an assertion. Move files with `mv`, not `git
     { "id": 16, "tasks": ["5.3"] },
     { "id": 17, "tasks": ["5.4"] },
     { "id": 18, "tasks": ["6.1"] },
-    { "id": 19, "tasks": ["6.2"] },
-    { "id": 20, "tasks": ["7.1"] }
+    { "id": 19, "tasks": ["6.2", "6.3"] },
+    { "id": 20, "tasks": ["6.4", "6.6"] },
+    { "id": 21, "tasks": ["6.5"] },
+    { "id": 22, "tasks": ["7.1"] }
   ]
 }
 ```

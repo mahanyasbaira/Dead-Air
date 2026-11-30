@@ -244,6 +244,12 @@ Each app has `scenarios/scenarios.test.ts` that loads every scenario file in its
 
 `vite.config.ts` in each app sets `base` to `/dead-air/` or `/night-desk/`. `scripts/site/assemble.mjs` copies `site/` to `dist/`, `apps/night-desk/dist` to `dist/night-desk/`, and `apps/dead-air/dist` to `dist/dead-air/`, then fails if any of the three `index.html` files is missing. `vercel.json` keeps `outputDirectory: "dist"`.
 
+**Landing page (Req 6.3 to 6.10).** `site/index.html` is plain HTML and CSS with no script. It holds one `h1` (the problem, in the player's words), one subline, one primary link styled as a button to `/night-desk/`, and two text links: Dead Air and the kit's folder in the public repository. A 12-column grid puts the text in columns 1 to 6 and a still of a Night Desk replay in columns 7 to 12; under 720 px the still stacks under the text. The still is inline SVG drawn in the replay's marks (one ink line per lane, time flowing down, a square per decision, a thin diagonal per message, one iron-oxide line that stops short), so it stays sharp and printable and needs no image request; its `figcaption` is the text equivalent. The still is a redrawing of one real replay (Req 6.11): the guided first night along its guide, laid out by `layoutWorldlines` with Night Desk's own replay inputs (`guidePath`, `toLedger`, `toReplayScenario`, `toParticipants`, `toNames`). It keeps the kit's labels, ticks, fates, line weights and dot pattern, and changes only the scale, so the text stays readable at 390 px: its own x per lane, and y = top + k·t on one linear scale. The Ms Alder lane carries no marks on that path and is left out. Each element carries a `data-line`, `data-signal`, `data-decision` or `data-tick` attribute naming the layout id it redraws, which is what the check compares. The page itself stays static: nothing is computed in the browser. The practice notice is one footer line. Tokens are the paper, ink, three greys and loss colour from `design-language.md`, with the warm dark appearance under `prefers-color-scheme: dark`.
+
+**Fonts.** The pages declare `@font-face` for IBM Plex Sans 400 and 500 and IBM Plex Mono 400 from `/fonts/`, with `font-display: swap`. `assemble` copies Night Desk's self-hosted files and their `OFL.txt` from `apps/night-desk/public/fonts/` to `dist/fonts/` (`SITE_FONTS`), so the landing page keeps no second copy in the repository. `assembleSite(root, out)` writes only `site/` plus the fonts to `out`; it is what `assemble` uses for the root and what a local preview of the landing page serves.
+
+**404.** `site/404.html` uses the same tokens and fonts, says the page does not exist, and links to `/`. Vercel and Netlify both serve a top-level `404.html` from the output directory for unknown paths.
+
 ## Data Models
 
 ```ts
@@ -267,7 +273,7 @@ interface ChannelEvent { id?: string; kind: "received" | "garbled" | "collision"
 
 *A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
 
-After reflection, the import-direction criteria (2.1, 2.2, 4.1, 4.2, 4.3) all reduce to one checker, so they share Property 7. Word and API bans (2.3, `tech.md`) share Property 8. The workspace, README, site, hook and deletion criteria are example or smoke checks, listed in the Testing Strategy.
+After reflection, the import-direction criteria (2.1, 2.2, 4.1, 4.2, 4.3) all reduce to one checker, so they share Property 7. Word and API bans (2.3, `tech.md`) share Property 8. The workspace, README, site, hook and deletion criteria are example or smoke checks, listed in the Testing Strategy. The landing page criteria (6.3 to 6.10) are fixed copy and markup over one file each; there is no input space to generate, so they are example checks on the file and on an assembled temp directory, not properties.
 
 ### Property 1: Clock only moves forward by what it is told
 
@@ -354,6 +360,7 @@ For any generated valid scenario, `validateScenario` succeeds and every result o
 - Core entry export list test, and a runtime test that imports the core entry with `react` mocked to throw.
 - Replay entry render test (jsdom) and `layoutReplay` example.
 - README test: fewer than 150 lines, contains one fenced block that equals `examples/minimal-drill.ts` (at most 30 non-blank lines), and `minimal-drill.test.ts` runs that example.
+- Landing page checks (`scripts/site/landing.test.mjs`): exact headline and subline, one primary action and its target, the two text links, no status words, `@font-face` with `font-display: swap` and no external host, one footer notice, the grid and 720 px media query, the still's caption and single loss line, and `404.html` linking home. Still check (`scripts/site/still.test.mjs`, Req 6.11): plays the guided night along its guide, runs `layoutWorldlines`, and compares the still element by element: lanes with marks in order with their labels, weights and colours; one linear time scale fitted from the lanes and applied to every tick, decision and signal end; each signal's sender lane, receiver lane or short stop, dots and tone; and no element outside the redrawn ids. It is an example check, not a property: the path is fixed. Assembly test: fonts and `OFL.txt` land in `dist/fonts/` and every `/fonts/` URL in the site pages resolves.
 - Site assembly test on a temp directory; `ci.yml` contains the boundary step; the three prototype UI files are absent after task F2.
 
 **Not property-tested, with reasons.** Workspace scripts, CI wiring, the Kiro hook and the site build are configuration. The brief-to-scenario step is performed by an agent and is verified by running its output through the property-tested validator and the per-app scenario test.

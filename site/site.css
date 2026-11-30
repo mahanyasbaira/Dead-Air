@@ -1,0 +1,128 @@
+/* Landing and 404. Tokens use the same names as the apps and the kit replay. */
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/IBMPlexSans-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/IBMPlexSans-Medium.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/IBMPlexMono-Regular.woff2") format("woff2");
+}
+
+:root {
+  --paper: #f5f2ea;
+  --ink: #1a1916;
+  --grey-1: #6b6861;
+  --grey-2: #a9a59b;
+  --grey-3: #ddd9cf;
+  --loss: #9a3b26;
+  --gutter: clamp(16px, 6vw, 96px);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #141311;
+    --ink: #f5f2ea;
+    --grey-1: #a9a59b;
+    --grey-2: #6b6861;
+    --grey-3: #34322d;
+    --loss: #d9806a;
+  }
+}
+
+* { box-sizing: border-box; }
+html { background: var(--paper); color: var(--ink); }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+h1, p, ul, figure { margin: 0; padding: 0; }
+
+.skip { position: absolute; left: -9999px; }
+.skip:focus { position: static; align-self: flex-start; margin: 8px var(--gutter); background: var(--paper); }
+
+.page {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 24px;
+  align-content: start;
+  padding: 96px var(--gutter) 64px;
+}
+.copy { grid-column: 1 / 7; max-width: 62ch; }
+.still { grid-column: 7 / 13; }
+
+h1 {
+  font-size: 40px;
+  line-height: 48px;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+}
+.sub { margin-top: 24px; font-size: 18px; line-height: 32px; }
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  margin-top: 40px;
+  padding: 0 16px;
+  border-radius: 2px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 500;
+  text-decoration: none;
+}
+.primary:hover { background: var(--grey-1); }
+.primary:active { transform: translateY(1px); }
+
+.more { list-style: none; margin-top: 32px; }
+.more li + li { margin-top: 8px; }
+
+a { color: var(--ink); text-underline-offset: 4px; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.still svg { display: block; width: 100%; max-width: 424px; height: auto; }
+.still figcaption { margin-top: 16px; max-width: 424px; color: var(--grey-1); }
+/* The still redraws the kit replay's marks: lane weights, 1.5 signals, "2 3" dots for loss. */
+.r-lane-ink { stroke: var(--ink); }
+.r-lane-grey { stroke: var(--grey-1); }
+.r-msg { stroke: var(--ink); stroke-width: 1.5; }
+.r-loss { stroke: var(--loss); stroke-width: 1.5; }
+.r-choice { fill: var(--ink); }
+.r-text { fill: var(--ink); font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 13px; }
+.r-time { fill: var(--grey-1); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13px; }
+.foot {
+  margin: 0 var(--gutter);
+  padding: 16px 0 24px;
+  border-top: 1px solid var(--grey-3);
+  color: var(--grey-1);
+}
+
+@media (max-width: 719px) {
+  .page { padding-top: 48px; padding-bottom: 48px; row-gap: 56px; }
+  .copy, .still { grid-column: 1 / -1; }
+  h1 { font-size: 40px; line-height: 48px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary:active { transform: none; }
+}
