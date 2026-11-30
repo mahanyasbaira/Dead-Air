@@ -8,7 +8,7 @@ export const loudMusicHarlow3: Scenario = {
   simulationNotice:
     "This is practice with an invented hall and invented people. It does not replace your own organisation's training.",
   summary:
-    "Forty minutes of a duty night in the fictional Harlow Hall. Music from room 306 keeps coming back, and word of it reaches you by note, text, chat, knock and call while you are busy with something else.",
+    "A duty night in the fictional Harlow Hall, from 11:10 to 11:50 pm. Music from room 306 keeps coming back, and word of it reaches you by note, text, chat, knock and call while you are busy with something else.",
   roles: [
     { id: "ra", name: "Jo Marlowe", blurb: "The resident assistant on duty, studying in the hall lounge." },
     { id: "phone", name: "Duty phone", blurb: "The phone you carry on duty." },

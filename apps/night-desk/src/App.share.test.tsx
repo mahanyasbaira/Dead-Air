@@ -40,9 +40,8 @@ async function finishGuided(storage = fakeStorage()) {
   render(<App storage={storage} hash="" />);
   await user.click(screen.getByRole("button", { name: "Start" }));
   await user.click(screen.getByRole("button", { name: /read the text/i }));
-  while (screen.queryByRole("heading", { level: 1, name: "The night is over" }) === null) {
-    await user.keyboard("w");
-  }
+  while (screen.queryByRole("button", { name: "See what you knew" }) === null) await user.keyboard("w");
+  await user.click(screen.getByRole("button", { name: "See what you knew" }));
   return { user, storage };
 }
 

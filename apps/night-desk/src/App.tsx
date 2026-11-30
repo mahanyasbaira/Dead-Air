@@ -23,6 +23,8 @@ import {
   completed,
   loadSaved,
   markCompleted,
+  played,
+  recordPlayed,
   save,
   unusableSentence,
   type Saved,
@@ -205,7 +207,7 @@ export function App({ storage: given, hash }: AppProps = {}): ReactElement {
   };
 
   if (screen === "picker") {
-    return <Picker nights={nights} onChoose={begin} notice={notice} />;
+    return <Picker nights={nights} played={pending ? {} : played(storage)} onChoose={begin} onBack={() => setScreen("start")} notice={notice} />;
   }
 
   if (screen === "start" || log === null || night === undefined) {
@@ -263,11 +265,13 @@ export function App({ storage: given, hash }: AppProps = {}): ReactElement {
         const mode = pending ? settle() : persist;
         if (mode === "on") saveOrHold(next.value);
         const after = foldNight(night.script, next.value);
+        // The night screen shows the end line and "See what you knew"; the button opens the document.
         if (after.ok && after.value.ended) {
           markCompleted(storage, night.id);
-          setScreen("document");
+          recordPlayed(storage, night.id, after.value.missed.length);
         }
       }}
+      onFinish={() => setScreen("document")}
     />
   );
 }

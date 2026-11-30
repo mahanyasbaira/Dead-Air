@@ -39,6 +39,35 @@ describe("styles.css", () => {
     }
   });
 
+  it("has a 720 px media query that makes the night screen one column, actions first", () => {
+    const block = css.match(/@media \(max-width: 719px\)\s*{([\s\S]*?)\n}/)?.[1] ?? "";
+    expect(block, "the 720 px query").not.toBe("");
+    expect(block).toMatch(/\.night\s*{[^}]*grid-template-columns:\s*1fr;/);
+    expect(block).toMatch(/\.night\s*{[^}]*grid-template-areas:\s*"head"\s*"act"\s*"reached"/);
+    expect(block).toMatch(/main\s*{[^}]*padding:[^;]*calc\(var\(--s\) \* 2\)/);
+    expect(block).toMatch(/\.actions-list \.cost\s*{[^}]*grid-column:\s*2/);
+  });
+  it("lays the night screen out in document order at 720 px and wider: actions left, Reached you right", () => {
+    expect(css).toMatch(/\.night\s*{[^}]*grid-template-areas:\s*"head head"\s*"act reached"/);
+  });
+  it("gives the night screen no fixed height and no inner scroll", () => {
+    for (const m of css.matchAll(/(^|})\s*([^{}@]*\.night\b[^{}]*){([^}]*)}/g)) {
+      expect(m[3], m[2]).not.toMatch(/(^|[;\s])(height|max-height)\s*:/);
+      expect(m[3], m[2]).not.toMatch(/overflow/);
+    }
+    expect(css).not.toMatch(/overflow-y\s*:\s*auto/);
+  });
+  it("gives buttons a 44 px touch target", () => {
+    expect(css).toMatch(/\nbutton\s*{[^}]*min-height:\s*44px/);
+    expect(css).toMatch(/\.facts label\s*{[^}]*min-height:\s*44px/);
+  });
+  it("draws no outline on the clock heading under programmatic focus, and fixes the progress line to the viewport", () => {
+    expect(css).toMatch(/h1\[tabindex="-1"\]:focus\s*{\s*outline:\s*none;?\s*}/);
+    expect(css).toMatch(/\.progress\s*{[^}]*position:\s*fixed;[^}]*left:\s*0;[^}]*right:\s*0/);
+  });
+  it("styles checkboxes as 16 px ink squares", () => {
+    expect(css).toMatch(/input\[type="checkbox"\]\s*{[^}]*appearance:\s*none;[^}]*width:\s*16px;\s*height:\s*16px;\s*border:\s*1px solid var\(--ink\)/);
+  });
   it("keeps the 2 px ink focus outline", () => {
     expect(css).toMatch(/:focus-visible\s*{\s*outline:\s*2px solid var\(--ink\)/);
   });

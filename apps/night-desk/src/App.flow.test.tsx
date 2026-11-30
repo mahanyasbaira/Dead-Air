@@ -10,7 +10,7 @@ import script from "../scenarios/desk/guided-first-night";
 // are the document's own navigation, and "Sound on" or "Sound off" is the night's sound control, which
 // is not a script action (it has no entry in `script.actions`, so the walk below would reject it);
 // what is left are the night's own actions.
-const NOT_ACTIONS = ["Clear line", "Copy link", "Play it again", "Choose another night"];
+const NOT_ACTIONS = ["Clear line", "Show a clear line", "Copy link", "Play it again", "Choose another night", "See what you knew"];
 const isSoundControl = (b: HTMLElement): boolean => /^M?Sound o(n|ff)$/.test(b.textContent ?? "");
 const actionButtons = (): HTMLElement[] =>
   screen
@@ -29,6 +29,8 @@ describe("Night Desk first playable flow", () => {
     render(<App />);
     expect(screen.getByText(/for new resident assistants/i)).toBeInTheDocument();
     expect(screen.getByText(/practice with invented scenarios/i)).toBeInTheDocument();
+    expect(screen.getByText("You are Jo Marlowe, on duty tonight.")).toBeInTheDocument();
+    expect(screen.getByText("Ten minutes. Texts, knocks and calls arrive while you're busy. Afterwards, see what you missed.")).toBeInTheDocument();
     expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Start" })).toHaveFocus();
   });
@@ -42,12 +44,13 @@ describe("Night Desk first playable flow", () => {
 
   it("shows the guide one step at a time and drops it after its action", async () => {
     const user = await start();
-    expect(screen.getByText("Read the text and choose what to do.")).toBeInTheDocument();
-    expect(screen.queryByText(/notice the clock moved/i)).not.toBeInTheDocument();
+    expect(screen.getByText("Read Priya's text and choose what to do.")).toBeInTheDocument();
+    expect(screen.queryByText(/reached you while you were busy/i)).not.toBeInTheDocument();
+    expect(screen.getByText((_, el) => el?.tagName === "P" && /Ends 11:30 pm$/.test(el.textContent ?? ""))).toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: /guide progress/i })).toHaveAttribute("aria-valuenow", "0");
     await user.click(screen.getByRole("button", { name: /read the text/i }));
-    expect(screen.queryByText("Read the text and choose what to do.")).not.toBeInTheDocument();
-    expect(screen.getByText(/notice the clock moved/i)).toBeInTheDocument();
+    expect(screen.queryByText("Read Priya's text and choose what to do.")).not.toBeInTheDocument();
+    expect(screen.getByText(/reached you while you were busy/i)).toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: /guide progress/i })).toHaveAttribute("aria-valuenow", "1");
   });
 
@@ -79,14 +82,18 @@ describe("Night Desk first playable flow", () => {
     expect(screen.getByRole("button", { name: /phone ms alder/i })).toBeInTheDocument();
   });
 
-  it("taking actions until the night ends shows the replay with no extra click", async () => {
+  it("at the end shows the end line and a focused 'See what you knew' that opens the replay", async () => {
     const user = await start();
     await user.click(screen.getByRole("button", { name: /read the text/i }));
     const wait = (): HTMLElement | undefined => actionButtons().find((b) => /wait a couple of minutes/i.test(b.textContent ?? ""));
     for (let b = wait(); b !== undefined; b = wait()) await user.click(b);
-    const replay = screen.getByRole("group", { name: /^Replay:/ });
-    expect(within(replay).getByRole("group", { name: /Jo Marlowe/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "11:30 pm. Your shift is handed over." })).toBeInTheDocument();
     expect(actionButtons()).toHaveLength(0);
+    const see = screen.getByRole("button", { name: "See what you knew" });
+    expect(see).toHaveFocus();
+    await user.click(see);
+    const replay = screen.getByRole("group", { name: /^Replay:/ });
+    expect(within(replay).getByRole("group", { name: /^You \(Jo Marlowe\)/ })).toBeInTheDocument();
   });
   it("walks the guided night: every script action shows its key and the key advances the clock", async () => {
     const user = await start();
@@ -96,13 +103,19 @@ describe("Night Desk first playable flow", () => {
       const before = clock();
       const buttons = actionButtons();
       const shown = buttons.map((b) => {
-        const action = script.actions.find((a) => b.textContent?.includes(a.label));
+        const action = script.actions.find(
+          (a) => b.textContent?.includes(a.label) || (a.again !== undefined && b.textContent?.includes(a.again)),
+        );
         expect(action, `button "${b.textContent}" is not in the script`).toBeDefined();
         // The key is visible text inside the button.
         expect(within(b).getByText(action!.key.toUpperCase())).toBeInTheDocument();
         return action!;
       });
-      const next = shown.find((a) => !visited.has(a.id)) ?? shown[0]!;
+      // Unvisited actions first, the away action last, so the night lasts long enough to visit all.
+      const next =
+        shown.find((a) => !visited.has(a.id) && a.attention !== "away") ??
+        shown.find((a) => !visited.has(a.id)) ??
+        shown[0]!;
       visited.add(next.id);
       await user.keyboard(next.key);
       if (next.kind === "log") {

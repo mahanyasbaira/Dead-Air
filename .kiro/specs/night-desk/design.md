@@ -270,7 +270,7 @@ function save(storage: Storage | undefined, log: NightLog): void;   // never thr
 | **Document** (Req 4.1 to 4.4) | Heading, one-paragraph summary, the kit's `ReplayView`, one sentence per decision, the three habits, then "Play it again", "Choose another night", "Copy link". | Standard tab order. |
 | **Picker** (Req 5.3) | List of nights; a search field and tag filters appear only when more than seven nights exist. | Type to filter. |
 
-The screen state machine is `start -> night -> document`, with `picker` and `invalid-link` side screens. The night screen has no scrolling at 1280x720: the layout is two columns sized to the viewport and the item list scrolls inside its own region only if more than about eight items are visible (an accepted limit, recorded in `docs/RESULTS.md`).
+The screen state machine is `start -> night -> document`, with `picker` and `invalid-link` side screens. The night screen has no fixed height and no inner scroll region: the page scrolls as a whole (Req 6.4). At 1280x720 the guided night fits without scrolling; a longer night may scroll the page.
 
 ### Voice (optional)
 
@@ -279,6 +279,51 @@ The screen state machine is `start -> night -> document`, with `picker` and `inv
 ### Style
 
 Tokens come from `.kiro/steering/design-language.md`: paper `#F5F2EA`, ink `#1A1916`, greys `#6B6861`, `#A9A59B`, `#DDD9CF`, accent `#9A3B26` only for loss (a missed item). A missed item is therefore the only place colour appears. Radius is 2 px on controls and 0 on surfaces. State changes are instant. `prefers-reduced-motion` sets every transition to `none`. Until task 6.1 the font stack names IBM Plex first and falls back to system fonts.
+
+### Night Desk on a phone (Req 1.4 to 1.6, 2.12 to 2.14, 6.4 to 6.8)
+**Night screen layout.** The DOM order is header, the actions, then "Reached you" (with "You did" under it), at every width. At 720 px and wider a two-column grid puts the actions on the left and "Reached you" and "You did" on the right (Req 6.5), so left to right is the document order. Under 720 px one column stacks them in the same order (Req 6.4). `grid-template-areas` names the areas but never reorders them, so a screen reader, the keyboard and the eye meet the actions first everywhere. `main` has 16 px side gutters under 720 px. Each action button is a two-column grid (key, label) with the cost on a second row under the label, so a long label wraps by words and the cost is never clipped. No element has a fixed height or `overflow: auto`.
+
+**Focus.** The clock heading still receives programmatic focus on mount, so a screen reader starts at the time. It is not a control, so `h1[tabindex="-1"]:focus { outline: none }`. Every control keeps the 2 px ink `:focus-visible` outline. The progress line is `position: fixed` against the viewport (Req 6.8).
+
+**Touch targets.** `button`, the picker's Back link and each checkbox row have `min-height: 44px` (Req 6.6).
+
+**Log panel.** A `div role="group"` labelled "Write a log entry at <time>" replaces the native fieldset and legend. Each checkbox is a native `input type="checkbox"` with `appearance: none`, 16 px, 1 px ink border, 2 px radius; checked, it fills with ink and shows a paper tick drawn with borders. Each fact is named `<fact> at <sent time>` from a new optional `ItemDef.fact` (for example `fact: "Music in 206, from Priya"`). Shipped nights must set it (`desk.test.ts`); fixtures fall back to the event title (Req 2.12).
+
+**Coach note.** The guide instruction is a `<p class="coach">` with a 13 px grey "Guide" label above it and a 1 px grey rule on its left, in regular weight (Req 2.13).
+
+**Key hint.** One `.note` line under the action list: "Numbers answer what reached you. Letters are always there." To keep it true, every shipped number-key action has `requires` or `after`, and every letter-key action has neither and no `once`. The handoff note's key moves from `N` to `7` in the three long nights. Keys are not stored in the log, so no `rev` changes (Req 2.14, Property 13).
+
+**Start and picker.** Start adds the line from Req 1.4 under the who-it-is-for sentence. `DeskScript` gains `summary: string`, one sentence of what the night trains, shown in place of the tags. A new storage key `night-desk:v1:played` holds `{ [nightId]: missedCount }` for the latest finished run. `recordPlayed(storage, id, missed)` writes it when a night ends (the same moment as `markCompleted`) and `played(storage)` reads it; neither throws. `playedLine(n)` gives "Played, nothing missed", "Played, 1 missed" or "Played, N missed". The picker has a "Back" button styled as a text link at its top left, and Escape does the same; both call `onBack` (Req 1.5, 1.6, Property 14). Each picker row shows the night's clock span from `formatClockSpan(startClock, startClock + endsAt)` in `model/clock-format.ts`, for example "11:10 to 11:30 pm", never "20 min". The Req 1.4 line is the only length in minutes on screen and means real minutes at the laptop; scenario and desk summaries place a night by clock time and name the source each item reaches (Req 1.4, 1.5, Property 15).
+
+### The guided night teaches the loss (Req 2.7 to 2.11, 4.5 to 4.10)
+
+**Script fields added to `ActionDef`** (all optional in the type so the synthetic fixtures stay small; `desk.test.ts` requires `did` on every shipped action and `place` on every shipped `away` action):
+
+```ts
+interface ActionDef {
+  // ...as above, plus:
+  did?: string;     // the "You did" line, second person, past tense: "You went to 206."
+  again?: string;   // label once the action has been taken: "Phone Ms Alder again"
+  after?: string;   // action id that must have been taken before this one is offered
+  place?: string;   // where an away action takes the player: "at 206"
+}
+```
+
+`after` is checked by `foldNight` (error kind `unmet-after`) and by `availableActions`, exactly like `requires`. It is how "Go to 206" appears at guide step 3 and not before.
+
+**The guided night (rev 3).** Clock 11:10 pm to 11:30 pm (`endsAt: 20`). Items: Priya's text on the duty phone at 0, the floor chat at 3, Sam's text on the duty phone at 14 (11:24 pm). Actions: read the text (5, busy), answer the chat (3, busy, after the chat arrives), "Go to 206" (10, away, `after: "reply-chat"`, `place: "at 206"`), phone Ms Alder (3, busy, `again`), write a log entry (2, busy), wait (2, desk). The guide has four steps: read, answer, go, write. Along the guide the player leaves at 11:18 pm and returns at 11:28 pm, so Sam's text at 11:24 pm falls inside the open away interval (8, 18) and is dropped with reason `away`. No item in this night has `lapse` or `expiresAfter`, and the only away action is "Go to 206", so nothing else can be lost: the seed changes nothing in this night, which Property 11 checks for every seed.
+
+**"You did".** The night screen lists every log entry, oldest first: its start time and the action's `did` text. A log entry's line is "You wrote a log entry: <fact titles>." or "You wrote a log entry with nothing in it." The list replaces the separate "Your log" list, which said the same thing.
+
+**End of the night.** `availableActions` is empty once the clock reaches `endsAt`. The night screen then shows "<end time>. Your shift is handed over." and one focused button, "See what you knew". `App` no longer switches to the document by itself; it marks the night completed when it ends, and the button opens the document. A saved or shared finished night still opens on the document.
+
+**Loss moment.** `lossMoment(scenario, script, state)` in `model/narrate.ts` returns the first missed item (by `sentAt`) with its minute and one sentence, or `null`. The sentence is built from the interval that covered the item: an `away` action gives "At <time> you were <place>."; a `busy` action gives "At <time> you were busy: <label, lower-cased first letter>."; then one sentence by kind: message "This message reached the duty phone and was never read.", call "This call rang on the duty phone and was never answered.", knock "Someone knocked at the door and nobody answered."; reason `expired` gives "This message waited too long and expired before you saw it." The document shows it above the diagram and passes `at` to the kit's `ReplayView`: the end of the covering action (the minute you were back), not `sentAt`, because the kit draws a line only up to the cursor and at `sentAt` the loss line has no length. `toNames` (with the script and a clock) names a missed item "<Kind> on <the source>, <time>", never by its title or text, so the kit's sentences do not print a bare id. The item's text is never shown: nobody read it, so the replay does not print it either (Req 2.3 and the existing "missed shows time, not content" tests still hold).
+
+**Calls drawn to the callee's lane.** `toLedger` adds, for the n-th `callStaff` entry at minute t with cost c, ledger events built directly (not through the attention channel, so they can never collide with items): `call-n` sent `ra -> staff` at t and received at t; `answer-n` sent `staff -> ra` at t and received at t + c. `toNames` names them "Your call to <staff name>" and "<staff name>'s answer". `narrate` ignores ids that are not items, so the sentences do not change.
+
+**Lane label.** `toParticipants` labels the player "You (<role name>)".
+
+**Habits from the same event.** `Habits.professional` gains `calledAt`, the minute of the first `callStaff` entry, which equals `NightState.staffCalledAt`. The summary sentence and the habit both read it. With no marked moment the habit says "This night did not need a call." and, if `calledAt` is set, "You called at <time>." With all acknowledgement figures zero, the habit says "You acted on everything the minute it reached you."
 
 ## Data Models
 
@@ -374,6 +419,36 @@ Prework reflection. These were merged: 2.2 "time never backwards" and "log entri
 *For any* list of nights and *any* query string, `filterNights` returns a subsequence of the input in its original order, every returned night contains the query (case-insensitive, trimmed) in its title or tags, and an empty query returns the whole list.
 
 **Validates: Requirements 5.3**
+
+### Property 11: The guided night along the guide loses exactly one message
+
+*For any* seed, playing the guided night by taking each guide step's action in turn ends the night with exactly one missed item: Sam's text at minute 14, with reason `away`, sent inside the open interval of "Go to 206". *For any* seed and *any* valid action sequence of the guided night, every missed item is that text, and it is missed exactly when an `away` interval covers minute 14.
+
+**Validates: Requirements 2.7, 4.5**
+
+### Property 12: The summary and the staff-call habit read the same event
+
+*For any* night script and *any* valid log, `habits(script, state).professional.calledAt` equals `state.staffCalledAt`, and the summary names the call's time exactly when `calledAt` is not null.
+
+**Validates: Requirements 4.8**
+
+### Property 13: The key hint is true in every state
+
+*For any* shipped night and *any* valid action sequence, in every state of the night in progress every action with a letter key is available, and every available action with a number key has its `requires` item delivered or its `after` action taken.
+
+**Validates: Requirements 2.14**
+
+### Property 14: The played record keeps the latest run and never throws
+
+*For any* sequence of `recordPlayed(id, missed)` calls with non-negative integer counts, `played(storage)[id]` equals the last count recorded for that id and other ids are unaffected. With a Storage that throws on every call, neither function throws and `played` returns `{}`.
+
+**Validates: Requirements 1.5**
+
+### Property 15: A night's span is stated in clock time
+
+*For any* start minute and *any* positive length under a day, `formatClockSpan(start, end)` reads "<start> to <end>" with both times as `formatClock` gives them, except that the first time drops its am or pm exactly when both share it; it contains no "min"; and it is "11:10 to 11:30 pm" for the guided night.
+
+**Validates: Requirements 1.4, 1.5**
 
 ## Error Handling
 

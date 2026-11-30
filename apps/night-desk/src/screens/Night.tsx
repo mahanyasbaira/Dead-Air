@@ -12,22 +12,26 @@ export interface NightProps {
   night: NightDef;
   state: NightState;
   onAction: (actionId: string, opts?: { facts?: string[] }) => void;
+  /** "See what you knew", shown once the night has ended. */
+  onFinish?: () => void;
   /** A line about saving, shown under the title when there is one. */
   notice?: ReactNode;
   /** Builds a clip when one is played. Defaults to an audio element; tests inject a fake. */
   voiceFactory?: ClipFactory;
 }
 
+export const KEY_HINT = "Numbers answer what reached you. Letters are always there.";
 const STAFF_LINE = "The staff member on call is a phone call away.";
 /** The sound control's key. It is bound only when no action of the night uses it. */
 const SOUND_KEY = "m";
 
-export function Night({ night, state, onAction, notice, voiceFactory }: NightProps): ReactElement {
+export function Night({ night, state, onAction, onFinish, notice, voiceFactory }: NightProps): ReactElement {
   const { script, scenario } = night;
   const actions = availableActions(script, state);
   const step = currentStep(script, state);
   const heading = useRef<HTMLHeadingElement>(null);
-  const panel = useRef<HTMLFieldSetElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const finish = useRef<HTMLButtonElement>(null);
   // UI choice only: whether the log panel is open and which facts are ticked. Not game state.
   const [logOpen, setLogOpen] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
@@ -44,6 +48,13 @@ export function Night({ night, state, onAction, notice, voiceFactory }: NightPro
   const logAction = actions.find((a) => a.kind === "log");
   const titleOf = (id: string): string => scenario.events.find((e) => e.id === id)?.title ?? id;
   const known = state.delivered.map((d) => d.id);
+  /** A fact as the log panel names it: by content and source, then the time it was sent. */
+  const factOf = (id: string): string => {
+    const item = script.items.find((i) => i.id === id);
+    const sent = state.delivered.find((d) => d.id === id)?.sentAt ?? item?.at;
+    const name = item?.fact ?? titleOf(id);
+    return sent === undefined ? name : `${name} at ${formatClock(script.startClock + sent)}`;
+  };
   const close = (): void => {
     setLogOpen(false);
     heading.current?.focus();
@@ -101,6 +112,9 @@ export function Night({ night, state, onAction, notice, voiceFactory }: NightPro
   useEffect(() => {
     if (logOpen) panel.current?.querySelector<HTMLElement>("input, button")?.focus();
   }, [logOpen]);
+  useEffect(() => {
+    if (state.ended) finish.current?.focus();
+  }, [state.ended]);
 
   // Action keys. Modified keys are left to the browser. While the log panel is open it owns the
   // keys: 1 to 9 tick a fact, Enter records, Escape cancels.
@@ -134,9 +148,17 @@ export function Night({ night, state, onAction, notice, voiceFactory }: NightPro
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const logEntries = state.entries.filter(
-    (e) => script.actions.find((a) => a.id === e.actionId)?.kind === "log",
-  );
+  const actionOf = (id: string): ActionDef | undefined => script.actions.find((a) => a.id === id);
+  const taken = (a: ActionDef): boolean => state.entries.some((e) => e.actionId === a.id);
+  const labelOf = (a: ActionDef): string => (a.again !== undefined && taken(a) ? a.again : a.label);
+  const didLine = (e: NightState["entries"][number]): string => {
+    const a = actionOf(e.actionId);
+    if (a?.kind === "log") {
+      const facts = e.facts ?? [];
+      return facts.length === 0 ? "You wrote a log entry with nothing in it." : `You wrote a log entry: ${facts.map(factOf).join("; ")}.`;
+    }
+    return a?.did ?? a?.label ?? e.actionId;
+  };
   const total = script.guide?.length ?? 0;
   const done = total === 0 ? 0 : step === null ? total : (script.guide ?? []).findIndex((s) => s.id === step.id);
   const shown = [...state.delivered].sort((a, b) => b.deliveredAt - a.deliveredAt || (a.id < b.id ? 1 : -1));
@@ -159,7 +181,14 @@ export function Night({ night, state, onAction, notice, voiceFactory }: NightPro
         <h1 ref={heading} tabIndex={-1}>
           <time>{clock(state.now)}</time>
         </h1>
-        <p className="note">{scenario.title}</p>
+        <p className="note">
+          {scenario.title}
+          {!state.ended && (
+            <>
+              . Ends <time>{clock(script.endsAt)}</time>
+            </>
+          )}
+        </p>
         {notice}
         <p>
           <button type="button" aria-keyshortcuts={soundKeyFree ? SOUND_KEY : undefined} onClick={() => setSound((on) => !on)}>
@@ -168,7 +197,79 @@ export function Night({ night, state, onAction, notice, voiceFactory }: NightPro
           </button>
         </p>
       </header>
-      <section aria-labelledby="items-h">
+      <section aria-labelledby="actions-h" className="act">
+        <h2 id="actions-h">
+          {state.ended ? (
+            <>
+              <time>{clock(script.endsAt)}</time>. Your shift is handed over.
+            </>
+          ) : (
+            "What do you do?"
+          )}
+        </h2>
+        {step !== null && !state.ended && (
+          <div className="coach">
+            <p className="coach-label">Guide</p>
+            <p>{step.text}</p>
+          </div>
+        )}
+        {state.ended ? (
+          <p>
+            <button ref={finish} type="button" onClick={onFinish}>
+              See what you knew
+            </button>
+          </p>
+        ) : logOpen && logAction !== undefined ? (
+          <div ref={panel} className="log-panel" role="group" aria-labelledby="log-h">
+            <p id="log-h" className="log-h">
+              Write a log entry at <time>{clock(state.now)}</time>
+            </p>
+            {known.length === 0 ? (
+              <p className="note">Nothing has reached you yet.</p>
+            ) : (
+              <ul className="facts">
+                {known.map((id, i) => (
+                  <li key={id}>
+                    <label>
+                      <input type="checkbox" checked={picked.includes(id)} onChange={() => toggle(id)} />
+                      {i < 9 && <kbd>{i + 1}</kbd>}
+                      <span>{factOf(id)}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="log-buttons">
+              <button type="button" onClick={confirm}>
+                <span>Record entry</span>
+                <span className="cost">{logAction.cost} min</span>
+              </button>
+              <button type="button" onClick={close}>
+                <span>Cancel</span>
+              </button>
+            </p>
+            <p className="note">1 to 9 tick a fact. Enter records. Escape cancels.</p>
+          </div>
+        ) : (
+          <>
+            <ul className="actions-list">
+              {actions.map((a) => (
+                <li key={a.id}>
+                  <button type="button" aria-keyshortcuts={a.key} onClick={() => run(a)}>
+                    <kbd>{a.key.toUpperCase()}</kbd>
+                    <span>{labelOf(a)}</span>
+                    <span className="cost">
+                      {a.cost} min{a.attention === "away" ? ", away" : ""}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="note">{KEY_HINT}</p>
+          </>
+        )}
+      </section>
+      <section aria-labelledby="items-h" className="reached">
         <h2 id="items-h">Reached you</h2>
         <ol className="items">
           {shown.map((d) => {
@@ -209,68 +310,23 @@ export function Night({ night, state, onAction, notice, voiceFactory }: NightPro
             })}
           </ul>
         )}
-      </section>
-      <section aria-labelledby="actions-h">
-        <h2 id="actions-h">What do you do?</h2>
-        {step !== null && <p className="guide">{step.text}</p>}
-        {logOpen && logAction !== undefined ? (
-          <fieldset ref={panel} className="log-panel">
-            <legend>Write a log entry at {clock(state.now)}</legend>
-            {known.length === 0 ? (
-              <p className="note">Nothing has reached you yet.</p>
-            ) : (
-              <ul className="actions-list">
-                {known.map((id, i) => (
-                  <li key={id}>
-                    <label>
-                      <input type="checkbox" checked={picked.includes(id)} onChange={() => toggle(id)} />
-                      {i < 9 && <kbd>{i + 1}</kbd>}
-                      <span>{titleOf(id)}</span>
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p>
-              <button type="button" onClick={confirm}>
-                <span>Record entry</span>
-                <span className="cost">{logAction.cost} min</span>
-              </button>{" "}
-              <button type="button" onClick={close}>
-                <span>Cancel</span>
-              </button>
-            </p>
-            <p className="note">1 to 9 tick a fact. Enter records. Escape cancels.</p>
-          </fieldset>
-        ) : (
-        <ul className="actions-list">
-          {actions.map((a) => (
-            <li key={a.id}>
-              <button type="button" aria-keyshortcuts={a.key} onClick={() => run(a)}>
-                <kbd>{a.key.toUpperCase()}</kbd>
-                <span>{a.label}</span>
-                <span className="cost">{a.cost} min</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        {state.entries.length > 0 && (
+          <>
+            <h2 id="did-h" className="did-h">
+              You did
+            </h2>
+            <ol className="items" aria-labelledby="did-h">
+              {state.entries.map((e) => (
+                <li key={e.at}>
+                  <p>
+                    <time>{clock(e.at)}</time> {didLine(e)}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </>
         )}
       </section>
-      {logEntries.length > 0 && (
-        <section aria-labelledby="log-h">
-          <h2 id="log-h">Your log</h2>
-          <ol className="items">
-            {logEntries.map((e) => (
-              <li key={e.at}>
-                <p className="meta">
-                  <time>{clock(e.at)}</time>
-                </p>
-                <p>{(e.facts ?? []).length === 0 ? "Nothing noted." : (e.facts ?? []).map(titleOf).join(", ")}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
     </main>
   );
 }

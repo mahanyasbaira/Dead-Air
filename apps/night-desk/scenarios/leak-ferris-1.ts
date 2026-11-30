@@ -8,7 +8,7 @@ export const leakFerris1: Scenario = {
   simulationNotice:
     "This is practice with an invented hall and invented people. It does not replace your own organisation's training.",
   summary:
-    "Forty minutes of a duty night in the fictional Ferris Hall. Water spreads along a corridor and a short beep may or may not mean anything, and word of both reaches you by note, chat, text, knock and call while you are busy with something else.",
+    "A duty night in the fictional Ferris Hall, from 10:50 to 11:30 pm. Water spreads along a corridor and a short beep may or may not mean anything, and word of both reaches you by note, chat, text, knock and call while you are busy with something else.",
   roles: [
     { id: "ra", name: "Sam Reyes", blurb: "The resident assistant on duty, finishing a reading in the hall lounge." },
     { id: "phone", name: "Duty phone", blurb: "The phone you carry on duty." },

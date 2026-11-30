@@ -66,3 +66,36 @@ describe("Night: the professional line", () => {
     expect(screen.getAllByText("The staff member on call is a phone call away.")).toHaveLength(1);
   });
 });
+describe("Night: layout and notes (Req 2.13, 2.14, 6.5)", () => {
+  it("sets the guide apart as a coach note labelled Guide", () => {
+    show(play().state);
+    const label = screen.getByText("Guide");
+    const note = label.parentElement as HTMLElement;
+    expect(note).toHaveTextContent(fixtureScript.guide![0]!.text);
+    expect(screen.getByRole("heading", { level: 2, name: "What do you do?" })).toBeInTheDocument();
+  });
+  it("carries one hint line about keys while actions are offered", () => {
+    show(play().state);
+    expect(screen.getAllByText("Numbers answer what reached you. Letters are always there.")).toHaveLength(1);
+  });
+  it("puts You did under Reached you, in the same region, and not among the actions", () => {
+    show(play("read", "go").state);
+    const reached = screen.getByRole("region", { name: "Reached you" });
+    const did = within(reached).getByRole("list", { name: "You did" });
+    expect(did).toBeInTheDocument();
+    const actions = screen.getByRole("region", { name: "What do you do?" });
+    expect(within(actions).queryByRole("list", { name: "You did" })).not.toBeInTheDocument();
+    // "Reached you" comes first in the region, "You did" after it.
+    const headings = within(reached).getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(headings).toEqual(["Reached you", "You did"]);
+  });
+  it("puts the actions before Reached you in the document, the order they are seen at every width (Req 6.4, 6.5)", () => {
+    show(play("read", "go").state);
+    const actions = screen.getByRole("region", { name: "What do you do?" });
+    const reached = screen.getByRole("region", { name: "Reached you" });
+    expect(actions.compareDocumentPosition(reached) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // A screen reader meets the level-2 headings in this order.
+    const order = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(order).toEqual(["What do you do?", "Reached you", "You did"]);
+  });
+});

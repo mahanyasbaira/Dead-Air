@@ -66,10 +66,15 @@ describe("toNames", () => {
   const { state } = play(fixtureScript, ["read", "go", "text"]);
   const names = toNames(fixtureScenario, state);
 
-  it("names a delivered item by its title and a missed item not at all", () => {
+  it("names a delivered item by its title and a missed item not at all without the script", () => {
     expect(state.missed.map((m) => m.id)).toContain("i2");
     expect(names["i3"]).toBe("Item i3");
     expect(names["i2"]).toBeUndefined();
+  });
+  it("with the script, names a missed item by kind, source and time only", () => {
+    const withScript = toNames(fixtureScenario, state, fixtureScript, (t) => `minute ${t}`);
+    expect(withScript["i2"]).toBe("Call on the phone, minute 8");
+    expect(withScript["i2"]).not.toMatch(/Item i2|Body of/);
   });
 
   it("never carries an item body", () => {
@@ -101,18 +106,19 @@ describe("Document on the guided first night", () => {
   }
   const { log, state } = played;
 
-  it("shows five lines and no limit notice, and never prints an item's text in the replay", () => {
+  it("shows four lines (you and three sources) and no limit notice, and never prints an item's text in the replay", () => {
     render(<Document night={night} log={log} state={state} onPlayAgain={() => {}} onChooseAnother={() => {}} />);
     const replay = screen.getByRole("group", { name: /^Replay:/ });
-    expect(within(replay).getAllByRole("group")).toHaveLength(5);
+    expect(within(replay).getAllByRole("group")).toHaveLength(4);
+    expect(within(replay).getByRole("group", { name: /^You \(Jo Marlowe\)/ })).toBeInTheDocument();
     expect(screen.queryByText(/happen elsewhere|not recorded|send time not known/i)).not.toBeInTheDocument();
     // Night Desk keeps channel habits off: no habits table and none of its wording.
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.queryByText(/transmissions|mean bytes|not known here/i)).not.toBeInTheDocument();
     const everything = document.body.textContent ?? "";
-    // A delivered item is named by its short title; the guided night has no missed item.
-    expect(everything).toMatch(/A knock at the door, The door to .*: sent at 11:21 pm/);
-    expect(everything).not.toMatch(/student from the next floor/i);
+    // A delivered item is named by its short title; without going to 206 nothing is missed.
+    expect(everything).toMatch(/Sam's text, Duty phone to .*: sent at 11:24 pm/);
+    expect(everything).not.toMatch(/locked out/i);
     expect(everything).not.toMatch(/bass from 206/i);
   });
 });

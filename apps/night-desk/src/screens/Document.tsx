@@ -4,7 +4,7 @@ import { ReplayView } from "hindsight/replay";
 import { encodeLog } from "../model/codec";
 import { formatClock } from "../model/clock-format";
 import { habitRows, habits } from "../model/habits";
-import { narrate } from "../model/narrate";
+import { lossMoment, narrate } from "../model/narrate";
 import { toLedger, toNames, toParticipants, toReplayScenario } from "../model/replay-input";
 import type { NightLog, NightState } from "../model/types";
 import type { Night } from "../nights";
@@ -35,7 +35,9 @@ export function Document({ night, log, state, onPlayAgain, onChooseAnother }: Do
     [night, log, state, ledger],
   );
   const shareUrl = useMemo(() => shareLink(log), [log]);
-  const rows = useMemo(() => habitRows(habits(night.script, state)), [night, state]);
+  const clock = useMemo(() => (t: number) => formatClock(night.script.startClock + t), [night]);
+  const rows = useMemo(() => habitRows(habits(night.script, state), clock), [night, state, clock]);
+  const loss = useMemo(() => lossMoment(night.scenario, night.script, state), [night, state]);
   return (
     <main className="document">
       <h1 ref={heading} tabIndex={-1}>
@@ -47,12 +49,16 @@ export function Document({ night, log, state, onPlayAgain, onChooseAnother }: Do
       </section>
       <section aria-labelledby="doc-replay">
         <h2 id="doc-replay">What reached you, and when</h2>
+        {loss !== null && (
+          <p className="lead">{loss.sentence}</p>
+        )}
         <ReplayView
           ledger={ledger}
           scenario={scenario}
           participants={toParticipants(night.scenario)}
-          names={toNames(night.scenario, state)}
-          formatTime={(t) => formatClock(night.script.startClock + t)}
+          names={toNames(night.scenario, state, night.script, clock)}
+          formatTime={clock}
+          at={loss?.at ?? null}
           sections={{ summary: false, prompts: false, habits: false }}
           shareUrl={shareUrl}
         />

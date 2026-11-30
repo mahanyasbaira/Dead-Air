@@ -93,6 +93,40 @@ Generated from `requirements.md` (approved, unchanged) and `design.md`. Night De
 
   - [x] 7.3 **Evidence and final check.** Run `pnpm typecheck`, `pnpm test`, `pnpm build` and `pnpm check:boundaries` at the root and paste the real results into `docs/RESULTS.md`: test counts per phase, the boundary output, and the `dist/night-desk` file list. Add a `docs/KIRO-USAGE.md` entry for what actually ran (this spec, any hook run, any session); claim nothing unrun. Record in `docs/RESULTS.md` the manual checks and their status, one line each: first choice within 60 seconds (Req 1.3), a night within 8 real minutes (Req 2.6, per night), no scrolling at 1280x720 (Req 2.1), keyboard-only completion (Req 6.1), reduced motion (Req 6.2), AA contrast (both appearances), a screen-reader pass of the document page, and the human read of each night's text (Req 5.2). A line that has not been done says "not run". Confirm `.kiro/` is not in `.gitignore`. _Req 1.3, 2.1, 2.6, 5.2, 6.1, 6.2._
 
+- [x] 8. **Phase H: the guided night teaches the loss** (before any later styling task)
+
+  - [x] 8.1 **Script fields `did`, `again`, `after`, `place`.** Add them to `ActionDef` in `model/types.ts`; check `after` in `foldNight` (error `unmet-after`) and `availableActions`. Write a `did` line for every action of all four nights, `again` for every staff call, `place` for every away action. Tests: `night.test.ts` (an action with `after` is not offered and is rejected before its action is taken, and offered after); `desk.test.ts` (every shipped action has `did`, every staff call has `again`, every away action has `place`, every `after` names an action of the same script). _Req 2.7, 2.8, 2.9._
+
+  - [x] 8.2 **The guided night, rev 3.** Rewrite `scenarios/desk/guided-first-night.ts`, `scenarios/guided-first-night.ts` and the brief `scenarios/briefs/guided-first-night.md` together: Priya's text, the floor chat, "Go to 206" (10 min, away, after the chat is answered), Sam's text at 11:24 pm while the player is away, four guide steps, ends 11:30 pm. Tests: `guided-loss.prop.test.ts`, **Property 11**, at least 100 runs over random seeds and random valid sequences; an example in `guided-loss.test.ts` that plays the guide path and asserts one missed item, `i3`, reason `away`. _Req 2.7, 4.5._
+
+  - [x] 8.3 **Night screen: "You did", "again", the end time and the end state.** In `screens/Night.tsx` add the "You did" list (replacing "Your log"), show `again` once the action has been taken, show "Ends <time>" beside the clock, keep the guide to the last step, and at the end show "<end time>. Your shift is handed over." with a focused "See what you knew" button. In `App.tsx` the button opens the document; the night is marked completed when it ends. Tests: `Night.did.test.tsx` (jsdom): every action adds a line with its time; the staff call reads "Phone Ms Alder again" after the first call; "Ends 11:30 pm" is on screen; the end line and the focused button appear and no action is offered. Update the flow, keyboard, nav, reload and share tests for the end button. _Req 2.8 to 2.11, 4.1._
+
+  - [x] 8.4 **Replay inputs: the player's lane and calls to the staff lane.** In `model/replay-input.ts` label the player "You (<name>)" and add the call and answer ledger events and their names. Tests in `replay-input.test.ts`: the lane label; one call gives a `ra -> staff` message received at once and a `staff -> ra` answer received at the end of the call; `narrate` sentences are unchanged by the calls. _Req 4.6, 4.7._
+
+  - [x] 8.5 **Habits and summary from the same event.** Add `professional.calledAt` to `habits`; the summary and the habit row read it; "This night did not need a call." with the call time; the all-zero acknowledgement sentence; second-person summary. Tests: `habits.test.ts` examples; `habits.prop.test.ts`, **Property 12**. _Req 4.8, 4.9, 4.10._
+
+  - [x] 8.6 **The document opens on the loss.** Add `lossMoment` to `model/narrate.ts`; `screens/Document.tsx` shows its sentence above the diagram (never the message text) and passes its minute as the replay's `at`. Tests: `narrate.test.ts` (the guided path gives exactly "At 11:24 pm you were at 206. This message reached the duty phone and was never read."); `Document.loss.test.tsx` (jsdom, the whole guided night played through the UI along the guide, then "See what you knew": the sentence and the cursor line "At 11:24 pm" are on screen, the text of Sam's message is not). Screenshots of the night, the end state and the replay at 1440 and 390, light and dark, in `docs/evidence/night-desk-batch2/`. _Req 4.5, 2.11._
+
+  - _Checkpoint: a first-time player who follows the guide sees one lost message drawn in the loss colour, and the replay opens on it._
+
+- [ ] 9. **Phase I: Night Desk works on a phone** (keeps Property 11 and Req 4.5 true)
+
+  - [ ] 9.1 **Script fields `fact` and `summary`, and true key hints.** Add optional `ItemDef.fact` and required `DeskScript.summary` in `model/types.ts`. Write a `fact` for every item and a `summary` for every night of the four shipped scripts; move the handoff note's key from `n` to `7` in the three long nights. Tests: `desk.test.ts` (every shipped item has a `fact`, every night a one-sentence `summary` with no tag slug; every number-key action has `requires` or `after`; every letter-key action has neither and no `once`); `availableActions.prop.test.ts`, **Property 13**. _Req 1.5, 2.12, 2.14._
+
+  - [ ] 9.2 **The played record.** In `model/storage.ts` add `PLAYED_KEY`, `recordPlayed`, `played` and `playedLine`; in `App.tsx` record the missed count when a night ends. Tests: `storage.test.ts` examples for `playedLine` (0, 1, 3) and a throwing Storage; `storage.prop.test.ts`, **Property 14**. _Req 1.5._
+
+  - [ ] 9.3 **Start and picker.** `screens/Start.tsx` adds the Req 1.4 line. `screens/Picker.tsx` shows the night's `summary` in place of its tags, "Played, N missed" when a record exists, and a "Back" link at the top left that, like Escape, returns to the start screen. Tests: `Picker.test.tsx` (sentence shown, no tag slug, played line only after a record, Back and Escape call `onBack`); `App.nav.test.tsx` (after the guided night, the picker shows "Played, 1 missed" on it and Back returns to Start); `App.flow.test.tsx` (the start line). _Req 1.4, 1.5, 1.6._
+
+  - [ ] 9.4 **Night screen structure.** In `screens/Night.tsx`: "You did" moves under "Reached you" in the same section; the guide becomes a coach note with a "Guide" label; the log panel becomes a labelled group with facts named by content and time, and the "You did" log line uses the same names; one key hint line under the actions. Tests: `Night.log.test.tsx` (the group name, fact names "… at 11:10 pm", the "You did" line uses them); `Night.test.tsx` (the coach note is labelled "Guide"; the hint line is present; "You did" follows "Reached you" inside one region). Re-run `Document.loss.test.tsx` and `guided-loss.prop.test.ts` unchanged. _Req 2.12, 2.13, 2.14, 6.5, 4.5._
+
+  - [ ] 9.5 **Styles for phones and touch.** In `styles.css`: no fixed height and no `overflow-y` on the night screen; a `max-width: 719px` media query with one column (actions, "Reached you", "You did"), 16 px gutters and the cost on its own row; 44 px minimum targets; the clock heading has no outline under programmatic focus; the progress line is fixed to the viewport; 16 px ink checkboxes with 2 px radius; picker rows as hairline rows without boxes. Tests: `styles.test.ts` (the 720 px query exists and sets one column; `.night` has no `height` and no `overflow`; `min-height: 44px` on buttons; `h1[tabindex="-1"]:focus` has no outline; `.progress` is `position: fixed`). `contrast.test.ts` unchanged and passing. Screenshots of start, picker, night (mid and end) at 320, 390 and 1440, light and dark, in `docs/evidence/night-desk-batch4/`. _Req 6.4, 6.6, 6.7, 6.8, 2.12._
+
+  - [ ] 9.6 **Review fix: one length, true summaries.** Add `formatClockSpan` to `model/clock-format.ts`. `screens/Picker.tsx` shows the span in place of "N min". Rewrite the four scenario summaries and the guided desk summary so none states a number of minutes and each names the source an item reaches (the floor chat message reaches the floor chat). Tests: `clock-format.prop.test.ts`, **Property 15**; `Picker.test.tsx` (each row shows its span and no "min"); `desk.test.ts` (no scenario or desk summary states minutes; the guided summary names the floor chat and does not say the chat reaches the duty phone). _Req 1.4, 1.5._
+
+  - [ ] 9.7 **Review fix: one order at every width.** In `screens/Night.tsx` the actions section comes before "Reached you". In `styles.css` the wide grid is `"head head" "act reached"` and the phone grid stays `"head" "act" "reached"`. Tests: `Night.test.tsx` (the actions region precedes "Reached you" in document order); `styles.test.ts` (both grids list `act` before `reached`). Retake the night screenshots at 1440 and 390, light and dark, in `docs/evidence/night-desk-batch4/`. _Req 6.4, 6.5._
+
+  - _Checkpoint: the guided night is playable at 320 px with nothing clipped, and still ends with one lost message that the replay opens on._
+
 ## Requirement to task coverage
 
 | Req | Statement (short) | Task(s) | Property / how verified |
@@ -119,13 +153,35 @@ Generated from `requirements.md` (approved, unchanged) and `design.md`. Night De
 | 6.1 | Every action by keyboard, key hint, visible focus | 1.3, 6.2, 6.3 | example; focus visibility is manual |
 | 6.2 | Reduced motion changes state instantly | 6.2, 6.3 | stylesheet example; browser check is manual |
 | 6.3 | Reload mid-night restores from the log | 4.1 | Property 7 plus example |
+| 2.7 | Guided night: "Go to 206", one message lost while away | 8.1, 8.2 | Property 11 plus example |
+| 2.8 | "You did" line for every action | 8.1, 8.3 | example (jsdom) |
+| 2.9 | Staff call then "again", earlier call shown | 8.1, 8.3 | example (jsdom) |
+| 2.10 | One guide instruction per step, "Ends 11:30 pm" | 8.2, 8.3 | example (jsdom) |
+| 2.11 | End line and "See what you knew" | 8.3 | example (jsdom) |
+| 4.5 | Replay opens on the first missed item with a sentence | 8.6 | example (jsdom) and screenshots |
+| 4.6 | Player lane "You (name)" | 8.4 | example |
+| 4.7 | Calls drawn to the staff lane | 8.4 | example |
+| 4.8 | Summary and staff-call habit agree | 8.5 | Property 12 |
+| 4.9 | All-zero habit as one sentence | 8.5 | example |
+| 4.10 | Second person | 8.3, 8.5, 8.6 | example |
+| 1.4 | Start line: ten minutes, what happens; every other length in clock time | 9.3, 9.6 | Property 15 plus example (jsdom) |
+| 1.5 | Picker sentence, clock span and "Played, N missed" | 9.1, 9.2, 9.3, 9.6 | Properties 14 and 15 plus example |
+| 1.6 | Picker Back link and Escape | 9.3 | example (jsdom) |
+| 2.12 | Styled checkboxes, facts named by content | 9.1, 9.4, 9.5 | example; look is screenshots |
+| 2.13 | Guide as a coach note | 9.4, 9.5 | example; look is screenshots |
+| 2.14 | One true key hint | 9.1, 9.4 | Property 13 plus example |
+| 6.4 | One column under 720 px, one document order at every width, page scroll, 16 px gutters, nothing clipped at 320 | 9.5, 9.7 | stylesheet example; screenshots at 320 and 390 |
+| 6.5 | Actions left, "Reached you" and "You did" right | 9.4, 9.7 | example (jsdom) |
+| 6.6 | 44 px touch targets | 9.5 | stylesheet example |
+| 6.7 | No outline on programmatic heading focus | 9.5 | stylesheet example |
+| 6.8 | Progress line spans the viewport | 9.5 | stylesheet example; screenshot at 1440 |
 
 ## Notes
 
 - Tasks here are all required. None is marked optional, because each pairs its code with the test that proves it.
 - **Skeleton coupling.** Skeleton task 6.2 (retire the Dead Air prototype UI) starts only after task 1.3 here is done and its exit criteria hold. This plan does not touch Dead Air.
 - **Parallel work and shared files.** Tasks 2.3 to 2.5 each add new files only (the registry in `src/nights.ts` globs the folders), so they do not conflict. Tasks 1.3, 2.1, 3.1, 3.4, 4.1, 4.2, 4.3, 5.1 and 6.x all edit `Night.tsx`, `Document.tsx`, `App.tsx` or `styles.css` and must run one at a time.
-- **Properties by task.** Property 4 in 2.1, Property 5 in 3.1, Property 8 in 3.2, Property 9 in 3.3, Property 7 in 4.1, Property 10 in 4.4, Properties 1 to 3 in 7.1, Property 6 in 7.2.
+- **Properties by task.** Property 4 in 2.1, Property 5 in 3.1, Property 8 in 3.2, Property 9 in 3.3, Property 7 in 4.1, Property 10 in 4.4, Properties 1 to 3 in 7.1, Property 6 in 7.2, Property 15 in 9.6.
 - **Brief grammar limit.** Briefs cannot carry mechanics. The hook can write a scenario file from a brief; the `scenarios/desk/` file is always hand-written and checked by `desk.test.ts`.
 - **Collisions.** The kit treats any two sends in the same minute as a collision, so every night keeps distinct arrival minutes; `desk.test.ts` enforces it.
 - Each phase ends with a checkpoint: all tests pass; ask the user if questions arise.
@@ -152,7 +208,14 @@ Generated from `requirements.md` (approved, unchanged) and `design.md`. Night De
     { "id": 14, "tasks": ["6.2"] },
     { "id": 15, "tasks": ["6.3"] },
     { "id": 16, "tasks": ["7.1", "7.2"] },
-    { "id": 17, "tasks": ["7.3"] }
+    { "id": 17, "tasks": ["7.3"] },
+    { "id": 18, "tasks": ["8.1"] },
+    { "id": 19, "tasks": ["8.2", "8.4", "8.5"] },
+    { "id": 20, "tasks": ["8.3", "8.6"] },
+    { "id": 21, "tasks": ["9.1", "9.2"] },
+    { "id": 22, "tasks": ["9.3", "9.4"] },
+    { "id": 23, "tasks": ["9.5"] },
+    { "id": 24, "tasks": ["9.6", "9.7"] }
   ]
 }
 ```

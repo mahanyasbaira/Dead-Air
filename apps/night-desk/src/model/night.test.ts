@@ -94,6 +94,23 @@ describe("foldNight errors", () => {
     expect(r).toMatchObject({ ok: false, error: { kind: "unknown-action" } });
   });
 
+  it("offers and accepts an action with `after` only once that action has been taken", () => {
+    const script = {
+      ...fixtureScript,
+      actions: fixtureScript.actions.map((a) => (a.id === "go" ? { ...a, after: "wait" } : a)),
+    };
+    const start = foldNight(script, emptyLog(script));
+    if (!start.ok) throw new Error(start.error.message);
+    expect(availableActions(script, start.value).map((a) => a.id)).not.toContain("go");
+    expect(applyAction(script, emptyLog(script), "go")).toMatchObject({ ok: false, error: { kind: "unmet-after" } });
+    const waited = applyAction(script, emptyLog(script), "wait");
+    if (!waited.ok) throw new Error(waited.error.message);
+    const after = foldNight(script, waited.value);
+    if (!after.ok) throw new Error(after.error.message);
+    expect(availableActions(script, after.value).map((a) => a.id)).toContain("go");
+    expect(applyAction(script, waited.value, "go").ok).toBe(true);
+  });
+
   it("rejects an unmet requires", () => {
     const r = foldNight(fixtureScript, { ...emptyLog(), entries: [entry({ actionId: "text" })] });
     expect(r).toMatchObject({ ok: false, error: { kind: "unmet-requires" } });

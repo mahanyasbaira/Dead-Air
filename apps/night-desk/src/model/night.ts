@@ -110,6 +110,13 @@ function checkEntry(
       message: `Entry ${index}: "${action.id}" needs item "${action.requires}", which has not reached you.`,
     };
   }
+  if (action.after !== undefined && !entries.slice(0, index).some((e) => e.actionId === action.after)) {
+    return {
+      kind: "unmet-after",
+      index,
+      message: `Entry ${index}: "${action.id}" is offered only after "${action.after}".`,
+    };
+  }
   if (action.once === true && entries.slice(0, index).some((e) => e.actionId === action.id)) {
     return { kind: "repeated-once", index, message: `Entry ${index}: "${action.id}" can only be done once.` };
   }
@@ -153,6 +160,7 @@ export function availableActions(script: DeskScript, state: NightState): ActionD
   return script.actions.filter((a) => {
     if (a.requires !== undefined && !state.delivered.some((d) => d.id === a.requires)) return false;
     if (a.once === true && state.entries.some((e) => e.actionId === a.id)) return false;
+    if (a.after !== undefined && !state.entries.some((e) => e.actionId === a.after)) return false;
     return true;
   });
 }

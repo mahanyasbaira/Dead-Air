@@ -17,7 +17,8 @@ const heading = (): string => screen.getByRole("heading", { level: 1 }).textCont
 async function finishGuided(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: "Start" }));
   await user.click(screen.getByRole("button", { name: /read the text/i }));
-  while (heading() !== "The night is over") await user.keyboard("w");
+  while (screen.queryByRole("button", { name: "See what you knew" }) === null) await user.keyboard("w");
+  await user.click(screen.getByRole("button", { name: "See what you knew" }));
 }
 
 /** A finished log for a night, made by waiting. */
@@ -58,6 +59,29 @@ describe("Start and the guided night", () => {
   });
 });
 
+describe("Played state and Back", () => {
+  it("after the guided night along the guide, the picker says 1 missed, and Back returns to Start", async () => {
+    const storage = fakeStorage();
+    const user = userEvent.setup();
+    render(<App storage={storage} hash="" />);
+    await user.click(screen.getByRole("button", { name: "Start" }));
+    await user.keyboard("1");
+    await user.keyboard("2");
+    await user.keyboard("3");
+    while (screen.queryByRole("button", { name: "See what you knew" }) === null) await user.keyboard("w");
+    await user.click(screen.getByRole("button", { name: "See what you knew" }));
+    await user.click(screen.getByRole("button", { name: "Choose another night" }));
+    const rows = screen.getAllByRole("listitem");
+    expect(rows[0]).toHaveTextContent(guided.scenario.title);
+    expect(rows[0]).toHaveTextContent("Played, 1 missed");
+    expect(rows[1]).not.toHaveTextContent(/Played/);
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("button", { name: "Start" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Start" }));
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("button", { name: "Start" })).toBeInTheDocument();
+  });
+});
 describe("Choose another night", () => {
   it("opens the picker, and choosing a night starts it", async () => {
     const storage = fakeStorage();
@@ -100,7 +124,8 @@ describe("Play it again", () => {
     render(<App storage={storage} hash="" />);
     await user.click(screen.getByRole("button", { name: "Start" }));
     await user.click(screen.getByRole("button", { name: /read the text/i }));
-    while (heading() !== "The night is over") await user.keyboard("w");
+    while (screen.queryByRole("button", { name: "See what you knew" }) === null) await user.keyboard("w");
+    await user.click(screen.getByRole("button", { name: "See what you knew" }));
     await user.click(screen.getByRole("button", { name: "Play it again" }));
     expect(heading()).toBe("11:10 pm");
     await user.click(screen.getByRole("button", { name: /read the text/i }));

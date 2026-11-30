@@ -26,21 +26,36 @@ describe("habits", () => {
     const d = state.delivered.find((x) => x.id === "i8");
     expect(d).toBeDefined();
     const h = habits(fixtureScript, state);
-    expect(h.professional).toEqual({ minutes: 21 - (d?.deliveredAt ?? 0), moments: 1 });
+    expect(h.professional).toEqual({ minutes: 21 - (d?.deliveredAt ?? 0), moments: 1, calledAt: 21 });
   });
 
   it("says no call was made when a marked moment has no call", () => {
     const { state } = play(fixtureScript, waits(25));
     const h = habits(fixtureScript, state);
-    expect(h.professional).toEqual({ minutes: null, moments: 1 });
+    expect(h.professional).toEqual({ minutes: null, moments: 1, calledAt: null });
     expect(habitRows(h)[2].figure).toBe("No call was made.");
   });
 
-  it("says there was no such moment when none is marked, not zero minutes", () => {
+  it("says the night did not need a call when none is marked, not zero minutes", () => {
     const { state } = play(noMarks, waits(25));
     const h = habits(noMarks, state);
-    expect(h.professional).toEqual({ minutes: null, moments: 0 });
-    expect(habitRows(h)[2].figure).toBe("This night had no such moment.");
+    expect(h.professional).toEqual({ minutes: null, moments: 0, calledAt: null });
+    expect(habitRows(h)[2].figure).toBe("This night did not need a call.");
+  });
+  it("names the call from the same event as the summary when the night did not need one", () => {
+    const { state } = play(noMarks, [...waits(8), { id: "call-staff" }]);
+    const h = habits(noMarks, state);
+    expect(h.professional.calledAt).toBe(state.staffCalledAt);
+    expect(habitRows(h, (m) => `minute ${m}`)[2].figure).toBe("This night did not need a call. You called at minute 8.");
+  });
+  it("replaces all-zero acknowledgement figures with one sentence", () => {
+    const zero = habitRows({
+      acknowledgement: { meanMinutes: 0, longestMinutes: 0, unacknowledged: 0 },
+      written: { known: 1, written: 1, unwritten: [] },
+      professional: { minutes: null, moments: 0, calledAt: null },
+    });
+    expect(zero[0].figure).toBe("You acted on everything the minute it reached you.");
+    expect(zero[0].figure).not.toMatch(/0 minutes/);
   });
 
   it("measures acknowledgement from delivery to the first entry naming the item", () => {

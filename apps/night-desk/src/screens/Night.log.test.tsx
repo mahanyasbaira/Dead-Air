@@ -62,22 +62,25 @@ describe("Night: writing a log entry", () => {
 });
 
 describe("App: the guided night's log step", () => {
-  it("shows 'Write down what you know' after the first two steps, and a recorded entry with its clock", async () => {
+  it("asks you to write down what you know once you are back from 206, and lists the entry under You did", async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole("button", { name: "Start" }));
     await user.keyboard("1"); // read the text, 5 min
     await user.keyboard("2"); // answer the floor chat, 3 min
-    expect(screen.getByText("Write down what you know.")).toBeInTheDocument();
+    await user.keyboard("3"); // go to 206, 10 min away
+    expect(screen.getByText(/write down what you know/i)).toBeInTheDocument();
     await user.keyboard("l");
-    const panel = screen.getByRole("group", { name: "Write a log entry at 11:18 pm" });
-    await user.click(within(panel).getByRole("checkbox", { name: /text on the duty phone/i }));
-    await user.click(within(panel).getByRole("checkbox", { name: /floor chat/i }));
+    const panel = screen.getByRole("group", { name: "Write a log entry at 11:28 pm" });
+    await user.click(within(panel).getByRole("checkbox", { name: /Music in 206, from Priya at 11:10 pm$/ }));
+    await user.click(within(panel).getByRole("checkbox", { name: /Bass from 206, in the floor chat at 11:13 pm$/ }));
     await user.keyboard("{Enter}");
-    expect(screen.getByRole("heading", { level: 1, name: "11:20 pm" })).toBeInTheDocument();
-    expect(screen.queryByText("Write down what you know.")).not.toBeInTheDocument();
-    const entry = screen.getByRole("heading", { name: "Your log" }).closest("section") as HTMLElement;
-    expect(within(entry).getByText("11:18 pm")).toBeInTheDocument();
-    expect(within(entry).getByText("Text on the duty phone, Floor chat")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "11:30 pm" })).toBeInTheDocument();
+    expect(screen.queryByText(/write down what you know/i)).not.toBeInTheDocument();
+    const did = screen.getByRole("list", { name: "You did" });
+    const rows = within(did).getAllByRole("listitem");
+    const last = rows[rows.length - 1] as HTMLElement;
+    expect(within(last).getByText("11:28 pm")).toBeInTheDocument();
+    expect(last).toHaveTextContent("You wrote a log entry: Music in 206, from Priya at 11:10 pm; Bass from 206, in the floor chat at 11:13 pm.");
   });
 });

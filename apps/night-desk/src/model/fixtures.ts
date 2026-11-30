@@ -11,6 +11,7 @@ export const fixtureScript: DeskScript = {
   endsAt: 25,
   guided: true,
   tags: ["synthetic"],
+  summary: "A synthetic night that has every mechanic.",
   items: [
     { id: "i1", source: "chat", at: 0, kind: "message" },
     { id: "i2", source: "phone", at: 8, kind: "call" },

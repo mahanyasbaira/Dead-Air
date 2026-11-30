@@ -20,6 +20,8 @@ export interface ItemDef {
   needsProfessional?: true;
   /** Optional clip under public/voice/. */
   voice?: { file: string };
+  /** The fact as the log panel names it, by content and source: "Music in 206, from Priya". */
+  fact?: string;
 }
 
 export interface ActionDef {
@@ -35,6 +37,14 @@ export interface ActionDef {
   /** Item id that must have reached the player. */
   requires?: string;
   once?: true;
+  /** The "You did" line, second person, past tense: "You went to 206." */
+  did?: string;
+  /** Label once the action has been taken: "Phone Ms Alder again". */
+  again?: string;
+  /** Action id that must have been taken before this one is offered. */
+  after?: string;
+  /** Where an away action takes the player: "at 206". */
+  place?: string;
 }
 
 export interface GuideStep {
@@ -63,6 +73,8 @@ export interface DeskScript {
   guide?: GuideStep[];
   /** For the picker filters. */
   tags: string[];
+  /** One sentence for the picker: what the night trains. */
+  summary: string;
 }
 
 export interface LogEntry {
@@ -118,6 +130,7 @@ export type LogErrorKind =
   | "clock-mismatch"
   | "night-ended"
   | "unmet-requires"
+  | "unmet-after"
   | "repeated-once"
   | "unknown-fact"
   | "unknown-item";

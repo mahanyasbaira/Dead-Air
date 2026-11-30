@@ -51,6 +51,29 @@ describe("availableActions", () => {
     );
   });
 
+  // Feature: night-desk, Property 13: The key hint is true in every state
+  it("Property 13: letter keys are always offered, and an offered number key has its item or earlier action", () => {
+    const shipped = nights.map((n) => n.script);
+    fc.assert(
+      fc.property(fc.constantFrom(...shipped), choices, (script, picks) => {
+        const { states } = walk(script, picks, true);
+        for (const s of states) {
+          if (s.ended) continue;
+          const offered = availableActions(script, s);
+          for (const a of script.actions.filter((x) => !/^[0-9]$/.test(x.key))) {
+            expect(offered.map((o) => o.id), a.id).toContain(a.id);
+          }
+          for (const a of offered.filter((x) => /^[0-9]$/.test(x.key))) {
+            const hasItem = a.requires !== undefined && s.delivered.some((d) => d.id === a.requires);
+            const hasAfter = a.after !== undefined && s.entries.some((e) => e.actionId === a.after);
+            expect(hasItem || hasAfter, a.id).toBe(true);
+          }
+        }
+      }),
+      { numRuns: 200 },
+    );
+  });
+
   // Feature: night-desk, Property 4: A finished night offers nothing, so there is nothing to force
   it("a finished night offers no actions", () => {
     for (const script of scripts) {

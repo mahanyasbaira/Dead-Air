@@ -38,9 +38,8 @@ describe("reload restores the night from the log", () => {
     const first = render(<App storage={storage} />);
     await user.click(screen.getByRole("button", { name: "Start" }));
     await user.click(screen.getByRole("button", { name: /read the text/i }));
-    while (screen.queryByRole("heading", { level: 1, name: "The night is over" }) === null) {
-      await user.keyboard("w");
-    }
+    while (screen.queryByRole("button", { name: "See what you knew" }) === null) await user.keyboard("w");
+    await user.click(screen.getByRole("button", { name: "See what you knew" }));
     expect(screen.getByRole("heading", { level: 1, name: "The night is over" })).toBeInTheDocument();
     first.unmount();
     cleanup();

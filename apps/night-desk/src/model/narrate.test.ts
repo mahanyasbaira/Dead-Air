@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { applyAction, foldNight } from "./night";
-import { narrate } from "./narrate";
+import { lossMoment, narrate } from "./narrate";
+import { guidePath } from "./guided-path";
+import { findNight } from "../nights";
 import { toLedger } from "./replay-input";
 import { emptyLog, fixtureScenario, fixtureScript } from "./fixtures";
 import type { NightLog, NightState } from "./types";
@@ -24,7 +26,7 @@ describe("narrate", () => {
     expect(out.decisions[2]).toBe(
       'At 11:21 pm you chose "Reply by text"; you had Item i1 and Item i3; missed was a call from Phone, sent at 11:18 pm.',
     );
-    expect(out.summary).toContain("Missed: call from Phone at 11:18 pm");
+    expect(out.summary).toContain("You missed a call on the phone at 11:18 pm and a message on the chat at 11:22 pm.");
     expect(JSON.stringify(out)).not.toContain("Body of");
   });
 
@@ -57,12 +59,12 @@ describe("narrate", () => {
   it("states whether the staff member was called", () => {
     const none = play(["read"]);
     expect(narrate(fixtureScenario, fixtureScript, none.log, none.state, toLedger(fixtureScript, none.log)).summary).toContain(
-      "The staff member on call was not called.",
+      "You did not phone Staff.",
     );
     const called = play(["read", "call-staff"]);
     expect(
       narrate(fixtureScenario, fixtureScript, called.log, called.state, toLedger(fixtureScript, called.log)).summary,
-    ).toContain("The staff member on call was called at 11:15 pm.");
+    ).toContain("You phoned Staff at 11:15 pm.");
   });
 
   it("does not change its inputs", () => {
@@ -70,5 +72,35 @@ describe("narrate", () => {
     const before = JSON.stringify([log, state]);
     narrate(fixtureScenario, fixtureScript, log, state, toLedger(fixtureScript, log));
     expect(JSON.stringify([log, state])).toBe(before);
+  });
+});
+
+describe("lossMoment", () => {
+  it("names where you were and what happened to the first missed item", () => {
+    const { state } = play(["read", "go", "text"]);
+    const m = lossMoment(fixtureScenario, fixtureScript, state);
+    expect(m?.itemId).toBe(state.missed[0]?.id);
+    expect(m?.sentence).toMatch(/^At 11:18 pm you were away from the desk\. This call rang on the phone and was never answered\.$/);
+  });
+  it("is null when nothing was missed", () => {
+    const { state } = play(["read"]);
+    expect(lossMoment(fixtureScenario, fixtureScript, state)).toBeNull();
+  });
+  it("on the guided night along the guide, opens on Sam's text while you were at 206", () => {
+    const night = findNight("guided-first-night")!;
+    const log = guidePath(night.script);
+    const f = foldNight(night.script, log);
+    if (!f.ok) throw new Error(f.error.message);
+    const m = lossMoment(night.scenario, night.script, f.value);
+    expect(m).toEqual({
+      itemId: "i3",
+      sentAt: 14,
+      at: 18,
+      sentence: "At 11:24 pm you were at 206. This message reached the duty phone and was never read.",
+    });
+    const text = narrate(night.scenario, night.script, log, f.value, toLedger(night.script, log));
+    expect(text.summary).toContain("Two of three reached you.");
+    expect(text.summary).toContain("You missed a message on the duty phone at 11:24 pm.");
+    expect(text.summary).toContain("You did not phone Ms Alder.");
   });
 });

@@ -69,7 +69,7 @@ describe("Document by keyboard", () => {
     await user.keyboard("{Escape}");
     expect(slider).toHaveAttribute("aria-valuetext", "End of the record");
 
-    const clear = screen.getByRole("button", { name: "Clear line" });
+    const clear = screen.getByRole("button", { name: /clear line/i });
     await tabTo(clear);
     await user.keyboard("{Enter}");
     expect(clear).toHaveAttribute("aria-pressed", "true");

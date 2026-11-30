@@ -2,7 +2,20 @@ import { describe, expect, it } from "vitest";
 import { nights } from "../nights";
 import { fakeStorage, tokenOf } from "../test-storage";
 import { encodeLog } from "./codec";
-import { COMPLETED_KEY, LOG_KEY, clear, completed, loadSaved, markCompleted, save, unusableSentence } from "./storage";
+import {
+  COMPLETED_KEY,
+  LOG_KEY,
+  PLAYED_KEY,
+  clear,
+  completed,
+  loadSaved,
+  markCompleted,
+  played,
+  playedLine,
+  recordPlayed,
+  save,
+  unusableSentence,
+} from "./storage";
 import type { DeskScript, NightLog } from "./types";
 
 const script = nights[0]!.script;
@@ -58,5 +71,26 @@ describe("storage", () => {
     markCompleted(storage, "b");
     expect(completed(storage)).toEqual(["a", "b"]);
     expect(storage.data.get(COMPLETED_KEY)).toBe('["a","b"]');
+  });
+});
+describe("played record", () => {
+  it("says what the latest run missed", () => {
+    expect(playedLine(0)).toBe("Played, nothing missed");
+    expect(playedLine(1)).toBe("Played, 1 missed");
+    expect(playedLine(3)).toBe("Played, 3 missed");
+  });
+  it("keeps the latest run per night and skips unreadable values", () => {
+    const storage = fakeStorage({ [PLAYED_KEY]: '{"a":2,"b":-1,"c":"x"}' });
+    expect(played(storage)).toEqual({ a: 2 });
+    recordPlayed(storage, "a", 0);
+    recordPlayed(storage, "d", 1);
+    expect(played(storage)).toEqual({ a: 0, d: 1 });
+    expect(played(fakeStorage({ [PLAYED_KEY]: "not json" }))).toEqual({});
+  });
+  it("a Storage that throws does not break played or recordPlayed", () => {
+    const storage = fakeStorage({}, ["getItem", "setItem", "removeItem"]);
+    expect(() => recordPlayed(storage, "a", 1)).not.toThrow();
+    expect(played(storage)).toEqual({});
+    expect(played(undefined)).toEqual({});
   });
 });

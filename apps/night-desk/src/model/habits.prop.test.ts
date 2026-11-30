@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { nights } from "../nights";
 import { emptyLog, fixtureScript } from "./fixtures";
-import { habits } from "./habits";
+import { habitRows, habits } from "./habits";
 import { applyAction, availableActions, foldNight } from "./night";
 import type { DeskScript, NightLog, NightState } from "./types";
 
@@ -76,6 +76,19 @@ describe("habits properties", () => {
         }
       }),
       { numRuns: 300 },
+    );
+  });
+  // Feature: night-desk, Property 12: The summary and the staff-call habit read the same event
+  it("Property 12: the habit's call time is the state's first staff call", () => {
+    fc.assert(
+      fc.property(scriptArb, picks, (script, steps) => {
+        const { state } = walk(script, steps);
+        const a = habits(script, state);
+        expect(a.professional.calledAt).toBe(state.staffCalledAt);
+        const row = habitRows(a, (m) => `minute ${m}`)[2].figure;
+        if (a.professional.moments === 0) expect(row.includes("You called at")).toBe(state.staffCalledAt !== null);
+      }),
+      { numRuns: 200 },
     );
   });
 });

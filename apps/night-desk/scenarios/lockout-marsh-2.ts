@@ -8,7 +8,7 @@ export const lockoutMarsh2: Scenario = {
   simulationNotice:
     "This is practice with an invented hall and invented people. It does not replace your own organisation's training.",
   summary:
-    "Thirty-eight minutes of a duty night in the fictional Marsh Hall. A student is locked out of room 212 and his roommate will not open the door. Word of it reaches you by note, text, chat, knock and call while you are busy with something else.",
+    "A duty night in the fictional Marsh Hall, from 10:40 to 11:18 pm. A student is locked out of room 212 and his roommate will not open the door. Word of it reaches you by note, text, chat, knock and call while you are busy with something else.",
   roles: [
     { id: "ra", name: "Sam Okoro", blurb: "The resident assistant on duty, working at the lounge desk." },
     { id: "phone", name: "Duty phone", blurb: "The phone you carry on duty." },

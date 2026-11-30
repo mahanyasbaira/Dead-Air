@@ -109,3 +109,32 @@ export function markCompleted(storage: StorageLike | undefined, id: string): voi
     /* nothing to do */
   }
 }
+export const PLAYED_KEY = "night-desk:v1:played";
+/** Missed count of the latest finished run, per night id. Never throws; anything unreadable is skipped. */
+export function played(storage: StorageLike | undefined): Record<string, number> {
+  try {
+    const raw = storage?.getItem(PLAYED_KEY);
+    if (raw === null || raw === undefined) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {};
+    const out: Record<string, number> = {};
+    for (const [id, n] of Object.entries(parsed)) {
+      if (typeof n === "number" && Number.isInteger(n) && n >= 0) out[id] = n;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+/** Record the latest finished run of a night. Never throws. */
+export function recordPlayed(storage: StorageLike | undefined, id: string, missed: number): void {
+  try {
+    storage?.setItem(PLAYED_KEY, JSON.stringify({ ...played(storage), [id]: missed }));
+  } catch {
+    /* nothing to do */
+  }
+}
+/** The picker's line for a night played on this device. */
+export function playedLine(missed: number): string {
+  return missed === 0 ? "Played, nothing missed" : `Played, ${missed} missed`;
+}

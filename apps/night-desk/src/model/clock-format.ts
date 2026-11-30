@@ -6,3 +6,11 @@ export function formatClock(minutes: number): string {
   const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
   return `${h12}:${String(m).padStart(2, "0")} ${h24 < 12 ? "am" : "pm"}`;
 }
+
+/** A night's place on the clock, "11:10 to 11:30 pm". The am or pm is said once when both times share it. */
+export function formatClockSpan(start: number, end: number): string {
+  const from = formatClock(start);
+  const to = formatClock(end);
+  const shared = from.slice(-2) === to.slice(-2);
+  return `${shared ? from.slice(0, -3) : from} to ${to}`;
+}

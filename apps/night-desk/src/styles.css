@@ -66,6 +66,7 @@ ol, ul { list-style: none; }
 h1 { font-size: var(--fs-24); line-height: 32px; font-weight: 500; letter-spacing: -0.01em; }
 h2 { font-size: var(--fs-15); font-weight: 500; margin-bottom: var(--s); }
 time, kbd, .cost { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+time { white-space: nowrap; }
 .missed { color: var(--loss); }
 .missed-list li { border-top: 1px solid var(--grey-3); padding: var(--s) 0; max-width: 62ch; }
 .note, .meta, .cost { font-size: var(--fs-13); color: var(--grey-1); }
@@ -78,23 +79,51 @@ button {
   font: inherit; color: var(--ink); background: var(--paper);
   border: 1px solid var(--ink); border-radius: var(--radius-control);
   padding: var(--s) calc(var(--s) * 2); cursor: pointer; text-align: left;
+  min-height: 44px;
 }
 button:active { transform: translateY(1px); background: var(--grey-3); }
+button.link { border: 0; padding: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* The clock heading takes focus from script only, so a screen reader starts at the time. It is not a control. */
+h1[tabindex="-1"]:focus { outline: none; }
+/* Night screen. No fixed height and no inner scroll: the page scrolls as a whole.
+   The areas follow the document order at every width: actions, then what reached you. */
 .night {
-  display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr;
+  display: grid; grid-template-columns: 1fr 1fr;
+  grid-template-areas: "head head" "act reached";
   column-gap: calc(var(--s) * 8); row-gap: calc(var(--s) * 3);
-  height: 100vh; align-content: start; position: relative;
+  align-items: start;
 }
-.night header { grid-column: 1 / -1; }
-.night section { min-height: 0; overflow-y: auto; }
-.progress { position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--grey-3); padding: 0; }
+.night header { grid-area: head; }
+.night .reached { grid-area: reached; }
+.night .act { grid-area: act; }
+.progress { position: fixed; top: 0; left: 0; right: 0; height: 2px; background: var(--grey-3); padding: 0; }
 .progress div { height: 100%; background: var(--ink); }
 .items li { border-top: 1px solid var(--grey-3); padding: var(--s) 0; max-width: 62ch; }
-.guide { font-weight: 500; margin-bottom: var(--s); max-width: 62ch; }
-.actions-list li { border-top: 1px solid var(--grey-3); padding: var(--s) 0; }
-.night > header button, .log-panel label, .log-panel button { display: inline-flex; gap: var(--s); align-items: baseline; }
-.actions-list button { display: grid; grid-template-columns: 24px 1fr auto; gap: var(--s); width: 100%; align-items: baseline; }
+.coach { border-left: 1px solid var(--grey-2); padding-left: calc(var(--s) * 2); margin-bottom: calc(var(--s) * 2); max-width: 62ch; }
+.coach-label { font-size: var(--fs-13); line-height: 16px; color: var(--grey-1); }
+.did-h { margin-top: calc(var(--s) * 3); }
+.actions-list { margin-bottom: var(--s); }
+/* Each action is already a bordered control, so the rows carry no hairline. */
+.actions-list li + li { margin-top: var(--s); }
+.night > header button { display: inline-flex; gap: var(--s); align-items: baseline; }
+.actions-list button { display: grid; grid-template-columns: 24px 1fr auto; gap: 0 var(--s); width: 100%; align-items: baseline; }
+.log-h { font-weight: 500; margin-bottom: var(--s); }
+.facts li { border-top: 1px solid var(--grey-3); }
+.facts label { display: flex; gap: var(--s); align-items: center; min-height: 44px; padding: var(--s) 0; cursor: pointer; }
+.facts input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; flex: none; margin: 0;
+  width: 16px; height: 16px; border: 1px solid var(--ink); border-radius: var(--radius-control);
+  background: var(--paper); display: grid; place-content: center;
+}
+.facts input[type="checkbox"]:checked { background: var(--ink); }
+.facts input[type="checkbox"]:checked::after {
+  content: ""; width: 4px; height: 8px; margin-top: -2px;
+  /* The tick is paper on the ink fill, not a border against paper. */
+  border-style: solid; border-color: var(--paper); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.log-buttons { display: flex; flex-wrap: wrap; gap: calc(var(--s) * 2); margin: calc(var(--s) * 2) 0 var(--s); }
+.log-buttons button { display: inline-flex; gap: var(--s); align-items: baseline; }
 .document { display: grid; gap: calc(var(--s) * 3); }
 .document svg { max-width: 100%; height: auto; }
 .document section { display: grid; gap: var(--s); }
@@ -103,16 +132,31 @@ button:active { transform: translateY(1px); background: var(--grey-3); }
 .habit dd { margin: 0; }
 .habit .why { color: var(--grey-1); font-size: var(--fs-13); line-height: 20px; }
 .doc-actions { display: flex; flex-wrap: wrap; gap: calc(var(--s) * 3); }
+/* Picker: hairline rows, no boxes. */
 .picker { display: grid; gap: calc(var(--s) * 3); align-content: start; }
 .picker h1 { font-size: var(--fs-40); line-height: 48px; letter-spacing: -0.02em; }
 .night-search { display: grid; gap: var(--s); max-width: 62ch; }
 .night-search label { display: grid; gap: var(--s); font-weight: 500; }
 .night-filters { display: flex; flex-wrap: wrap; gap: var(--s); }
 .night-filters button[aria-pressed="true"] { font-weight: 500; text-decoration: underline; }
-.night-list { max-width: 62ch; }
-.night-list li { border-top: 1px solid var(--grey-3); padding: var(--s) 0; }
-.night-list button { display: grid; grid-template-columns: 1fr auto; gap: 0 var(--s); width: 100%; }
+.night-list { max-width: 62ch; border-bottom: 1px solid var(--grey-3); }
+.night-list li { border-top: 1px solid var(--grey-3); }
+.night-list button {
+  display: grid; grid-template-columns: 1fr auto; gap: 0 calc(var(--s) * 2); width: 100%;
+  border: 0; background: none; padding: calc(var(--s) * 2) 0;
+}
+.night-list button:hover { background: var(--grey-3); }
 .night-title { font-weight: 500; }
-.night-tags { grid-row: 2; color: var(--grey-1); font-size: var(--fs-13); }
-.night-length { grid-row: 1; grid-column: 2; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.night-length { grid-row: 1; grid-column: 2; font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--grey-1); }
+.night-summary, .night-played { grid-column: 1 / -1; }
+.night-played { font-size: var(--fs-13); color: var(--grey-1); }
+/* Phones: one column, actions first, 16 px gutters, cost on its own row under the choice. */
+@media (max-width: 719px) {
+  main { padding: calc(var(--s) * 3) calc(var(--s) * 2); }
+  .start { min-height: 0; }
+  .start h1, .picker h1 { font-size: var(--fs-24); line-height: 32px; }
+  .night { grid-template-columns: 1fr; grid-template-areas: "head" "act" "reached"; }
+  .actions-list button { grid-template-columns: 24px 1fr; }
+  .actions-list .cost { grid-column: 2; }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

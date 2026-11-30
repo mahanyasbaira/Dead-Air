@@ -6,8 +6,11 @@ export interface Habits {
   acknowledgement: { meanMinutes: number | null; longestMinutes: number | null; unacknowledged: number };
   /** `unwritten` holds ids of delivered items whose id was never written down. */
   written: { known: number; written: number; unwritten: string[] };
-  /** minutes null with moments > 0 means no call was made. */
-  professional: { minutes: number | null; moments: number };
+  /**
+   * minutes null with moments > 0 means no call was made. `calledAt` is the first
+   * staff call of the night, the same event as `NightState.staffCalledAt`.
+   */
+  professional: { minutes: number | null; moments: number; calledAt: number | null };
 }
 
 export function habits(script: DeskScript, state: NightState): Habits {
@@ -47,7 +50,7 @@ export function habits(script: DeskScript, state: NightState): Habits {
     const call = state.entries.find((e) => e.at >= moment && actionById.get(e.actionId)?.kind === "callStaff");
     if (call !== undefined) minutes = call.at - moment;
   }
-  return { acknowledgement, written, professional: { minutes, moments: marked.length } };
+  return { acknowledgement, written, professional: { minutes, moments: marked.length, calledAt: state.staffCalledAt } };
 }
 
 /** One fixed line per figure saying why it matters. Not computed, not varied. */
@@ -66,19 +69,26 @@ export interface HabitRow {
 
 const min = (n: number): string => `${n} ${n === 1 ? "minute" : "minutes"}`;
 
-/** Plain-text rows for the document. */
-export function habitRows(h: Habits): HabitRow[] {
+/**
+ * Plain-text rows for the document. `clock` formats a minute of the night for the
+ * call time; the default prints the minute.
+ */
+export function habitRows(h: Habits, clock: (minute: number) => string = String): HabitRow[] {
   const a = h.acknowledgement;
   const ack =
     a.meanMinutes === null || a.longestMinutes === null
       ? a.unacknowledged === 0
         ? "Nothing reached you."
         : `${a.unacknowledged} of what reached you was not acted on.`
-      : `Average ${min(a.meanMinutes)}, longest ${min(a.longestMinutes)}. Not acted on: ${a.unacknowledged}.`;
+      : a.meanMinutes === 0 && a.longestMinutes === 0 && a.unacknowledged === 0
+        ? "You acted on everything the minute it reached you."
+        : `Average ${min(a.meanMinutes)}, longest ${min(a.longestMinutes)}. Not acted on: ${a.unacknowledged}.`;
   const p = h.professional;
   const pro =
     p.moments === 0
-      ? "This night had no such moment."
+      ? p.calledAt === null
+        ? "This night did not need a call."
+        : `This night did not need a call. You called at ${clock(p.calledAt)}.`
       : p.minutes === null
         ? "No call was made."
         : `${min(p.minutes)} from that moment to the call.`;

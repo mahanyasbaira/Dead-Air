@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { inTransitAt, knownAt } from "hindsight";
 import { layoutReplay } from "hindsight/replay";
 import { applyAction, foldNight } from "./night";
-import { toLedger, toReplayScenario } from "./replay-input";
+import { callEvents, toLedger, toNames, toParticipants, toReplayScenario } from "./replay-input";
+import { narrate } from "./narrate";
+import { findNight } from "../nights";
+import type { DeskScript, NightLog } from "./types";
 import { emptyLog, fixtureScenario, fixtureScript } from "./fixtures";
 
 function played() {
@@ -59,3 +62,50 @@ describe("toReplayScenario", () => {
     expect(ra.ticks.some((t) => t.kind === "knowledge" && t.id === "i3")).toBe(true);
   });
 });
+
+describe("calls to the staff member, drawn to her lane", () => {
+  const night = findNightForCalls();
+  it("labels the player's lane 'You (name)'", () => {
+    expect(toParticipants(night.scenario)[0]).toMatchObject({ id: "ra", label: "You (Jo Marlowe)", kind: "role" });
+    expect(toParticipants(night.scenario).map((p) => p.id)).toEqual(["ra", "phone", "chat", "staff"]);
+  });
+  it("adds a call from you to the staff lane, received at once, and her answer back at the end of the call", () => {
+    const log = playIds(night.script, ["wait", "call-staff"]);
+    expect(callEvents(night.script, log)).toEqual([
+      { kind: "sent", messageId: "call-1", sender: "ra", recipient: "staff", simTime: 2 },
+      { kind: "outcome", messageId: "call-1", outcome: "received", simTime: 2 },
+      { kind: "sent", messageId: "answer-1", sender: "staff", recipient: "ra", simTime: 2 },
+      { kind: "outcome", messageId: "answer-1", outcome: "received", simTime: 5 },
+    ]);
+    const ledger = toLedger(night.script, log);
+    expect(ledger.events.filter((e) => e.kind === "sent" && e.recipient === "staff")).toHaveLength(1);
+    const f = foldNight(night.script, log);
+    if (!f.ok) throw new Error(f.error.message);
+    expect(toNames(night.scenario, f.value, night.script)).toMatchObject({
+      "call-1": "Your call to Ms Alder",
+      "answer-1": "Ms Alder's answer",
+    });
+  });
+  it("leaves the narration unchanged: calls are not items", () => {
+    const log = playIds(night.script, ["read-text", "call-staff", "reply-chat"]);
+    const f = foldNight(night.script, log);
+    if (!f.ok) throw new Error(f.error.message);
+    const withCalls = narrate(night.scenario, night.script, log, f.value, toLedger(night.script, log));
+    expect(withCalls.decisions.join(" ")).not.toMatch(/call-|answer-/);
+  });
+});
+
+function findNightForCalls() {
+  const n = findNight("guided-first-night");
+  if (n === undefined) throw new Error("guided-first-night is not registered");
+  return n;
+}
+function playIds(script: DeskScript, ids: string[]): NightLog {
+  let log: NightLog = { v: 1, scenarioId: script.id, rev: script.rev, seed: script.seed, entries: [] };
+  for (const id of ids) {
+    const r = applyAction(script, log, id);
+    if (!r.ok) throw new Error(r.error.message);
+    log = r.value;
+  }
+  return log;
+}

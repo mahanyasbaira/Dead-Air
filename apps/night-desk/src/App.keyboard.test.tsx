@@ -7,7 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { App } from "./App";
 import script from "../scenarios/desk/guided-first-night";
 
-const NOT_ACTIONS = ["Clear line", "Copy link", "Play it again", "Choose another night"];
+const NOT_ACTIONS = ["Clear line", "Show a clear line", "Copy link", "Play it again", "Choose another night", "See what you knew"];
 const actionButtons = (): HTMLElement[] =>
   screen
     .queryAllByRole("button")
@@ -33,7 +33,9 @@ describe("Night Desk by keyboard alone", () => {
     // Every action on screen shows its key as text and announces it.
     const checkKeys = (): void => {
       for (const b of actionButtons()) {
-        const action = script.actions.find((a) => b.textContent?.includes(a.label));
+        const action = script.actions.find(
+          (a) => b.textContent?.includes(a.label) || (a.again !== undefined && b.textContent?.includes(a.again)),
+        );
         expect(action, `"${b.textContent}" is not in the script`).toBeDefined();
         expect(within(b).getByText(action!.key.toUpperCase())).toBeInTheDocument();
         expect(b).toHaveAttribute("aria-keyshortcuts", action!.key);
@@ -71,14 +73,13 @@ describe("Night Desk by keyboard alone", () => {
     expect(within(screen.getByRole("group", { name: /write a log entry at/i })).getAllByRole("checkbox")[0]).toBeChecked();
     await user.keyboard("{Enter}");
     expect(clock()).toBe("11:20 pm");
-    expect(screen.getByRole("heading", { name: "Your log" })).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "You did" })).toHaveTextContent("11:18 pm You wrote a log entry");
     checkKeys();
 
-    // Wait with the key until the night ends. The document appears with no extra step.
-    for (let n = 0; n < 200 && actionButtons().length > 0; n++) {
-      const open = actionButtons().find((b) => /open the door/i.test(b.textContent ?? ""));
-      await user.keyboard(open !== undefined ? "3" : "w");
-    }
+    // Wait with the key until the night ends; the end button has focus and Enter opens the document.
+    for (let n = 0; n < 200 && actionButtons().length > 0; n++) await user.keyboard("w");
+    expect(screen.getByRole("button", { name: "See what you knew" })).toHaveFocus();
+    await user.keyboard("{Enter}");
     const replay = screen.getByRole("group", { name: /^Replay:/ });
     expect(replay).toBeInTheDocument();
     expect(actionButtons()).toHaveLength(0);
