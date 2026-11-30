@@ -1,0 +1,51 @@
+[
+  {
+    "text": "No Wi-Fi. No signal. This text crossed the room as sound.",
+    "startMs": 500,
+    "endMs": 4850,
+    "timestampMs": 500,
+    "confidence": null
+  },
+  {
+    "text": "New RAs face their first duty night with no rehearsal, and learn only afterwards what they missed.",
+    "startMs": 5500,
+    "endMs": 12000,
+    "timestampMs": 5500,
+    "confidence": null
+  },
+  {
+    "text": "Every action costs minutes. Afterwards: what had actually reached you.",
+    "startMs": 16000,
+    "endMs": 20675,
+    "timestampMs": 16000,
+    "confidence": null
+  },
+  {
+    "text": "Same kit. Second app. Two people, linked only by sound.",
+    "startMs": 56000,
+    "endMs": 60325,
+    "timestampMs": 56000,
+    "confidence": null
+  },
+  {
+    "text": "Add a brief, get a drill. That's the skeleton.",
+    "startMs": 80500,
+    "endMs": 83700,
+    "timestampMs": 80500,
+    "confidence": null
+  },
+  {
+    "text": "Specs said what to build. Hooks made sure it was true before anyone called it done.",
+    "startMs": 96000,
+    "endMs": 101100,
+    "timestampMs": 96000,
+    "confidence": null
+  },
+  {
+    "text": "Hindsight. Links below.",
+    "startMs": 156000,
+    "endMs": 158075,
+    "timestampMs": 156000,
+    "confidence": null
+  }
+]

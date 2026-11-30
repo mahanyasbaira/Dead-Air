@@ -1,0 +1,56 @@
+{
+  "about": "What fills each shot of video/SHOTS.md in the Main composition. Read by src/edit.ts and scripts/stills.mjs. Deck ranges are [from, to) frames of public/deck/<scene>/ (30 fps, beat starts in its frames.json); step 2 plays at double speed. A placeholder stays until a committed file proves its footage ran.",
+  "shots": {
+    "1": {
+      "note": "Two-device test has not passed; the two-tab fallback is not captured yet.",
+      "parts": "placeholder"
+    },
+    "2": {
+      "note": "agenda: beat 0 for 1 s, beat 1's 6 s animation at double speed, beat 2's 4 s animation and 2 s of hold.",
+      "parts": [{ "kind": "deck", "scene": "agenda", "ranges": [{ "from": 0, "to": 30 }, { "from": 135, "to": 315, "step": 2 }, { "from": 375, "to": 555 }] }]
+    },
+    "3": {
+      "note": "Night Desk Playwright capture at 390x844, not made yet.",
+      "parts": "placeholder"
+    },
+    "4": {
+      "note": "sound (each beat's animation plus 0.5-2 s hold), then the Dead Air capture.",
+      "parts": [
+        { "kind": "deck", "scene": "sound", "ranges": [{ "from": 0, "to": 90 }, { "from": 165, "to": 390 }, { "from": 465, "to": 585 }] },
+        {
+          "kind": "placeholder",
+          "frames": 315,
+          "shot": "Dead Air: \"Hear it\", then two roles; a collision garbles both; a read-back. The same replay, one line per person.",
+          "source": "Playwright capture, 1920×1080."
+        }
+      ]
+    },
+    "5": {
+      "note": "kit (each beat's animation plus 0.5-1 s hold), then the code pan.",
+      "parts": [
+        { "kind": "deck", "scene": "kit", "ranges": [{ "from": 0, "to": 135 }, { "from": 210, "to": 315 }, { "from": 390, "to": 480 }] },
+        { "kind": "placeholder", "frames": 120, "shot": "Code pan of packages/hindsight/src/index.ts.", "source": "Screen capture of the file." }
+      ]
+    },
+    "6": {
+      "note": "kiro (each beat's animation plus 1.5-3 s hold), then the Kiro recordings.",
+      "parts": [
+        { "kind": "deck", "scene": "kiro", "ranges": [{ "from": 0, "to": 150 }, { "from": 195, "to": 375 }, { "from": 435, "to": 585 }] },
+        {
+          "kind": "placeholder",
+          "frames": 720,
+          "shot": "Kiro: spec panel pan; red property test with its seed and shrunk counterexample; the Stop hook refusing \"done\"; the guard hook blocking git push; one workflow run; Playwright MCP driving the app. 2–4 s each.",
+          "source": "Screen recordings by the developer in Kiro. Only beats with a file in docs/evidence/."
+        }
+      ]
+    },
+    "7": {
+      "note": "numbers, both beats in full (20 s).",
+      "parts": [{ "kind": "deck", "scene": "numbers", "ranges": [{ "from": 0, "to": 600 }] }]
+    },
+    "8": {
+      "note": "end: beat 0's 2.5 s animation, then beat 1's animation and 6 s of hold, so the URL is up while the voice says links below.",
+      "parts": [{ "kind": "deck", "scene": "end", "ranges": [{ "from": 0, "to": 75 }, { "from": 195, "to": 420 }] }]
+    }
+  }
+}

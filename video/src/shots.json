@@ -1,0 +1,93 @@
+{
+  "fps": 30,
+  "shots": [
+    {
+      "id": 1,
+      "time": "0:00–0:05",
+      "startSec": 0,
+      "endSec": 5,
+      "startFrame": 0,
+      "durationInFrames": 150,
+      "shot": "Two real devices with airplane mode visible. One plays tones; the other prints the message.",
+      "source": "Filmed by the developer on a phone. *Needs* the two-device test to pass. Fallback: two browser tabs, with \"Two tabs on one laptop\" on screen.",
+      "voice": "No Wi-Fi. No signal. This text crossed the room as sound."
+    },
+    {
+      "id": 2,
+      "time": "0:05–0:15",
+      "startSec": 5,
+      "endSec": 15,
+      "startFrame": 150,
+      "durationInFrames": 300,
+      "shot": "The problem line on paper.",
+      "source": "Deck scene `agenda`, beats 1–3: the dull slide, the message in the corner, \"Did you see it?\"",
+      "voice": "New RAs face their first duty night with no rehearsal, and learn only afterwards what they missed."
+    },
+    {
+      "id": 3,
+      "time": "0:15–0:55",
+      "startSec": 15,
+      "endSec": 55,
+      "startFrame": 450,
+      "durationInFrames": 1200,
+      "shot": "Night Desk guided night at phone width: a text arrives, you go to 206, a message arrives while you're away and expires. The replay opens on the line that stops short.",
+      "source": "Playwright capture, fixed seed, 390×844. *Needs* the guided night to show a loss.",
+      "voice": "Every action costs minutes. Afterwards: what had actually reached you."
+    },
+    {
+      "id": 4,
+      "time": "0:55–1:20",
+      "startSec": 55,
+      "endSec": 80,
+      "startFrame": 1650,
+      "durationInFrames": 750,
+      "shot": "Dead Air: \"Hear it\", then two roles; a collision garbles both; a read-back. The same replay, one line per person.",
+      "source": "Playwright capture, 1920×1080, plus deck scene `sound`.",
+      "voice": "Same kit. Second app. Two people, linked only by sound."
+    },
+    {
+      "id": 5,
+      "time": "1:20–1:35",
+      "startSec": 80,
+      "endSec": 95,
+      "startFrame": 2400,
+      "durationInFrames": 450,
+      "shot": "The kit: one pipeline, two apps. Two folders, one import.",
+      "source": "Deck scene `kit`, then a code pan of `packages/hindsight/src/index.ts`.",
+      "voice": "Add a brief, get a drill. That's the skeleton."
+    },
+    {
+      "id": 6,
+      "time": "1:35–2:15",
+      "startSec": 95,
+      "endSec": 135,
+      "startFrame": 2850,
+      "durationInFrames": 1200,
+      "shot": "Kiro: spec panel pan; red property test with its seed and shrunk counterexample; the Stop hook refusing \"done\"; the guard hook blocking `git push`; one workflow run; Playwright MCP driving the app. 2–4 s each.",
+      "source": "Screen recordings by the developer in Kiro, plus deck scene `kiro`. Only beats with a file in `docs/evidence/`.",
+      "voice": "Specs said what to build. Hooks made sure it was true before anyone called it done."
+    },
+    {
+      "id": 7,
+      "time": "2:15–2:35",
+      "startSec": 135,
+      "endSec": 155,
+      "startFrame": 4050,
+      "durationInFrames": 600,
+      "shot": "Real numbers card: test count, real-device result, RA session numbers and one quote.",
+      "source": "Deck card. Only true numbers; leave out anything not measured.",
+      "voice": null
+    },
+    {
+      "id": 8,
+      "time": "2:35–2:45",
+      "startSec": 155,
+      "endSec": 165,
+      "startFrame": 4650,
+      "durationInFrames": 300,
+      "shot": "Live URL, repo link, \"Kiroween 2026 · Skeleton Crew\".",
+      "source": "Deck scene `end`.",
+      "voice": "Hindsight. Links below."
+    }
+  ]
+}

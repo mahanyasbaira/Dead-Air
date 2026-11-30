@@ -1,0 +1,33 @@
+{
+  "name": "hindsight-video",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Remotion project for the Hindsight demo video. Not part of the pnpm workspace.",
+  "type": "module",
+  "scripts": {
+    "shots": "node scripts/shots-from-md.mjs",
+    "narration": "node scripts/narration-from-md.mjs",
+    "prep": "npm run shots && npm run narration",
+    "captions:scratch": "node scripts/captions-from-shots.mjs",
+    "studio": "npm run prep && remotion studio src/index.ts",
+    "render:main": "npm run prep && remotion render src/index.ts Main out/main.mp4",
+    "render:vertical": "npm run prep && remotion render src/index.ts Vertical out/vertical.mp4",
+    "stills": "npm run prep && node scripts/stills.mjs",
+    "typecheck": "tsc --noEmit",
+    "render:draft": "npm run prep && remotion render src/index.ts Main"
+  },
+  "dependencies": {
+    "@remotion/captions": "4.0.548",
+    "@remotion/cli": "4.0.548",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.548"
+  },
+  "devDependencies": {
+    "@remotion/bundler": "4.0.548",
+    "@remotion/renderer": "4.0.548",
+    "@types/react": "19.2.2",
+    "playwright": "1.56.1",
+    "typescript": "5.9.3"
+  }
+}
