@@ -1814,3 +1814,28 @@ Results from a run-only check of this tree. Nothing was re-run to write this ent
 Remaining work is gated on the developer: Night Desk 1.3 (a) preview playthrough; signal-chain C3 audio hardware; dead-air-mvp user feedback and publishing; and every human or real-browser check marked 'not run' in 'Night Desk final check (7.3, 2026-11-23)' and earlier sections.
 
 **Git state:** HEAD is still the scaffold commit `73b4706`, and all work is uncommitted.
+
+## Night Desk 1.3 simulated playthrough (2026-11-24)
+
+**This is an automated simulation, not a person playing.** The developer's own manual playthrough of `/night-desk/` from the production preview and the manual 60-second check have NOT been run yet. Task 1.3 stays open until the developer confirms. Run on the machine clock at 2026-11-30 13:15 EST; the title keeps the date given in the request.
+
+**Method:** headless Chromium driven through the Playwright MCP server (no dependency added) against the built bundle. `pnpm build` (exit 0), then `pnpm exec vite preview --port 4174 --strictPort` in `apps/night-desk`, URL `http://localhost:4174/night-desk/`. Storage and earlier service workers cleared before a fresh load. The preview was stopped afterwards.
+
+**Steps and results**
+- Start screen: pass. The audience sentence ("for new resident assistants before their first one"), the practice line, and one button, "Start", which has focus.
+- Enter starts the night: pass. Clock "11:10 pm" and the first item ("music in 206 is loud again") shown.
+- Actions by their key hints until the night ends: pass. Keys 1, 2, C, 3, L (with 1 and Enter in the log panel), W, C. Each key moved the clock; each visible key hint matched the button's shortcut.
+- Replay with no extra click: pass. "The night is over", group "Replay: Guided first night" with a "Jo Marlowe" row, no action buttons left.
+
+**Time to first choice:** 335 ms from the start of page load to the first choice being applied (start screen at 65 ms, night open at 283 ms, replay at 459 ms). This is machine time and includes no reading time. It does not stand in for the 60-second human check.
+
+**Errors**
+- No uncaught page errors and no failed HTTP responses on the preview.
+- The service worker does not register on the app-level preview: `The script has an unsupported MIME type ('text/html')` for `/night-desk/sw.js`, logged once as the warning "Offline support is unavailable". `sw.js` is written by `scripts/site/assemble.mjs` into root `dist/night-desk/` only, so `vite preview` in `apps/night-desk` falls back to `index.html`. On the assembled root `dist/` (served with `python3 -m http.server`, then stopped), `sw.js` is `200 text/javascript` and the worker registers with scope `/night-desk/`. All three Plex fonts return `200 font/woff2` and load.
+- Assembled site only: `/favicon.ico` returns 404 (no favicon exists).
+
+**Observations for the developer's playthrough:** in the replay figure some decision labels are crossed by message lines. The brief says the staff member was called at 11:18 pm while the habit "Time to call the staff member" says "This night had no such moment"; both may be correct for this night.
+
+**Checks after the simulation, all exit 0:** `pnpm test` (boundaries ok, 295 files; kit 56 files / 280 tests; night-desk 45 / 269, including `App.flow.test.tsx`; dead-air 63 / 454; tooling 7 / 57), `pnpm typecheck`, `pnpm build` (assemble: ok), `pnpm check:boundaries` (ok, 295 files).
+
+Evidence: `docs/evidence/night-desk-1.3/simulated-2026-11-24/` (`LOG.md`, `01-start.png`, `02-night-start.png`, `03-after-first-choice.png`, `04-replay.png`).
