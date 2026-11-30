@@ -32,6 +32,12 @@ Facts only. This file becomes the "how Kiro was used" section of the submission.
   - 7.3 itself: the root checks and the three per-package runs were run in the foreground, all exit 0 (kit 280, night-desk 269, dead-air 454, tooling 57). No browser and no server were used.
   - Not run: no human timing, keyboard, reduced-motion, contrast, screen-reader or text-read check of Night Desk is recorded; see the manual-check list in `docs/RESULTS.md`, "Night Desk final check (7.3, 2026-11-23)".
 
+## 2026-12-01
+- **UI Batch 1, landing.** Run by the `interface` agent. Spec changed: `skeleton` (Req 6.3 to 6.11, tasks 6.3 to 6.7). Root `test:tooling`: 57 tests before, 70 after; 77 after the review fix that redrew the still from the kit's layout.
+- **UI Batch 2, Night Desk guided night.** Run by the `interface` agent. Spec changed: `night-desk` (Req 2.7 to 2.11 and 4.5 to 4.10, Properties 11 and 12, tasks 8.1 to 8.6). `apps/night-desk`: 269 tests before, 292 after.
+- **UI Batch 3, replay readability.** Run by the `interface` agent. Spec changed: `seance-replay` (Req 2.5 to 2.11, 3.3, 3.4, 4.4, 5.4, 5.5, Properties 15 to 17, tasks 7.1 to 7.9). `packages/hindsight`: 280 tests before, 309 after.
+- **UI Batch 4, Night Desk on a phone.** Run by the `interface` agent. Spec changed: `night-desk` (Req 1.4 to 1.6, 2.12 to 2.14 and 6.4 to 6.8, Properties 13 to 15, tasks 9.1 to 9.7). `apps/night-desk`: 292 tests before, 316 after; 325 after the review fixes.
+- **UI Batch 5, Dead Air.** Run by the `interface` agent with the `signal-engineer` agent for "Hear it" and the level strip. Spec changed: `consoles` (Req 1.5 to 1.7, 3.7 to 3.9, 4.4 to 4.11 and 6.4 added, Properties 8 to 17, tasks 15 to 31). `apps/dead-air`: 454 tests before, 545 after; 566 after the review fixes. Combined root run after the fixes: typecheck, test (1,277 tests, baseline 1,060) and build all exit 0. Cold review verdict: REVISE; no second review was run after the fixes.
 ## Spec task log (automatic)
 
 - 2026-11-15T08:10:38.067Z spec task finished {"spec_name":".kiro/specs/signal-chain/tasks.md","task_name":"**A1. Seeded PRNG.** Implement `src/channel/prng.ts`: uint32-seeded","task_success":true}
