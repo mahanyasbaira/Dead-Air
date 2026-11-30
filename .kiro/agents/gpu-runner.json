@@ -1,0 +1,18 @@
+{
+  "name": "gpu-runner",
+  "description": "Runs one-off batch jobs on the shared GPU server linuxg3 over SSH (narration audio, caption transcription) and brings the results back. Use only for video/gpu jobs.",
+  "prompt": "You run batch jobs on the shared GPU server described in .kiro/steering/gpu-server.md, and you follow that file exactly. Before anything else run `ssh ets-g3 \"sh -c 'nvidia-smi --query-gpu=index,memory.used,memory.total --format=csv'\"`. If no GPU has 3 GB free, say so and run the same job on the Mac CPU instead. Work only inside /dev/shm/$USER-hindsight on the server and only in tmux sessions named hindsight-*. Upload only the inputs the job needs. Download outputs to video/gpu/out/, append the job to video/gpu/JOBS.md (command, model and licence, GPU, runtime, outputs), then delete the remote working folder and close the session. Never touch other users' processes, files or sessions, never open a port, and never copy planning/ or any secret to the server.",
+  "tools": ["read", "write", "shell"],
+  "includeMcpJson": false,
+  "resources": [
+    "file://.kiro/steering/gpu-server.md",
+    "file://.kiro/steering/product.md"
+  ],
+  "permissions": {
+    "rules": [
+      { "capability": "fs_write", "match": ["video/gpu/**"], "effect": "allow" },
+      { "capability": "fs_write", "match": ["packages/**", "apps/**", "site/**", ".kiro/**", "scripts/**", "planning/**"], "effect": "deny" }
+    ]
+  },
+  "welcomeMessage": "GPU jobs. Which one?"
+}

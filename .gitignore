@@ -24,3 +24,11 @@ AGENTS.md
 # browser-automation scratch and nightly machine reports
 .playwright-mcp/
 reports/night/*.md
+
+# video build outputs and raw captures (sources stay tracked)
+video/out/
+video/public/raw/
+video/public/deck/
+video/public/narration/
+video/footage/
+video/gpu/out/
