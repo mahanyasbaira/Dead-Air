@@ -15,6 +15,7 @@ import type { ChannelProfile } from "hindsight";
 import { createLoopbackTransport, type BroadcastChannelLike } from "../../transport/loopback";
 import { createScriptedTransport, type ScriptedSend } from "../../transport/scripted";
 import type { Transport } from "../../transport/types";
+import type { RunHearIt } from "../../transport/hear-it-types";
 const PREVIEW_SEED = 9;
 const PREVIEW_PROFILE: ChannelProfile = { minDelay: 1, maxDelay: 3, dropProb: 0.1, bitFlipProb: 0.002 };
 const LOCAL_ID = "dispatch";
@@ -82,4 +83,13 @@ export async function createDefaultAcoustic(link: LinkSettings = defaultLink()):
   });
   await transport.start();
   return transport;
+}
+
+/**
+ * The "Hear it" runner (consoles 1.2). Entry shows "Hear it" only when this
+ * returns a runner. `runHearIt` in `transport/hear-it.ts` is imported on first
+ * use, so no audio code loads until a person chooses "Hear it".
+ */
+export function createDefaultHearIt(): RunHearIt | undefined {
+  return (options) => import("../../transport/hear-it").then((m) => m.runHearIt(options));
 }

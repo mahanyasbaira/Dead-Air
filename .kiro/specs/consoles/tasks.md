@@ -26,7 +26,7 @@ only on confirmed re-run evidence.
 
 - **11.1 is brought forward** ahead of the dependency waves so the transport choice and the microphone fallback reason become visible. It lands beside the prototype and does not replace it. Mounting the shell as the app entry is still task 13.1.
 - **No CRT treatment.** `design-language.md` bans scanlines, barrel curve, glow, bloom and blur. Task 7.1 is superseded: build a plain static surface, or nothing.
-- **Drill marker is sentence case.** Exact text: "Fiction. Practice drill." This is the single plain statement `product.md` requires. The all-caps `FICTION · DRILL` in older text below is replaced by it.
+- **Drill marker is sentence case.** Exact text (2026-12-01): "Fiction. Practice drill. It does not replace your organisation's own training." This is the single plain statement `product.md` requires. The all-caps `FICTION · DRILL` in older text below is replaced by it.
 - **Layout follows the design language** (11.3 and every screen): 12-column grid, 8 px baseline, left-aligned, nothing centred unless it is alone on the screen. Not a centred fixed-aspect panel.
 
 ## Tasks
@@ -270,3 +270,120 @@ before UI wiring.
   ]
 }
 ```
+
+## Batch 5 (2026-12-01): Dead Air reads as a product, and you can hear it alone
+
+Requirements 1.1, 1.2, 1.5 to 1.7, 3.1, 3.2, 3.6 to 3.9, 4.4 to 4.11, 6.4;
+design "Batch 5" and Properties 8 to 12. Three passes: the interface agent
+(tasks 15 to 26), the **signal-engineer** (tasks 27 to 29, marked
+_Owner: signal-engineer_), then the interface agent again (task 30). Pure
+logic and its property tests come before the components that use them.
+
+- [x] 15. Spec: requirements, design properties 8 to 12, these tasks
+  - _Requirements: all Batch 5 clauses_
+- [x] 16. Scenario copy and role names
+  - Rewrite `scenarios/static-on-channel-9.ts` and `scenarios/briefs/static-on-channel-9.md`: roles named "Booth" and "Tower", second person, none of the banned words; keep ids, times, audiences and links.
+  - Prototype screens (`App.tsx`, `RoleView.tsx`, `Debrief.tsx`) and the shell say "minute", never "sim-minute".
+  - Test `src/ui/copy.test.tsx`: the scenario, the brief and every rendered screen are free of the banned words and the old role names.
+  - _Requirements: 4.4, 4.5, 4.7_
+- [x] 17. Sent list model
+  - [x] 17.1 `sentItems` in `src/ui/shell/sent.ts`; `SendRecord.text` saved and restored (`persist.ts`).
+  - [x]* 17.2 Property test `src/ui/shell/sent.prop.test.ts` — **Property 8**, tag `Feature: consoles, Property 8: The Sent list is total and agrees with the log`.
+  - _Requirements: 4.6_
+- [x] 18. "Next minute" model
+  - [x] 18.1 `advance` log entry in `log.ts` (`appendAdvance`, applied as the kit's `jumpTo`) and in `persist.ts`.
+  - [x]* 18.2 Property test `src/ui/shell/advance.prop.test.ts` — **Property 9**, tag `Feature: consoles, Property 9: "Next minute" moves to exactly the next beat`.
+  - _Requirements: 4.8, 6.2_
+- [x] 19. Characters left
+  - [x] 19.1 `charactersLeftText` in `composer.ts`; Booth composer and Tower free text use it; composer airtime removed; placeholder "e.g. Wind picking up at the stage".
+  - [x]* 19.2 Property test in `composer.prop.test.ts` — **Property 10**, tag `Feature: consoles, Property 10: Characters left never lies`.
+  - _Requirements: 3.2, 3.9_
+- [x] 20. Entry
+  - Title "Dead Air", the sentence, "Hear it" primary (shown when a `RunHearIt` is available), "Solo" secondary, "Two tabs" and "Two devices (experimental)" as text links; the notice on Entry only.
+  - Tests in `Entry.test.tsx` and `ConsoleFrame.test.tsx`.
+  - _Requirements: 1.1, 1.5_
+  - _Note (2026-12-01, after review): the notice is the scenario's `simulationNotice`, "Fiction. Practice drill. It does not replace your organisation's own training." `DRILL_MARKER` reads it; `Entry.test.tsx` and `ConsoleFrame.test.tsx` assert the full sentence. The notice is set in regular weight; at medium it competed with the title._
+  - _Note (2026-12-01): until task 27.2 makes `createDefaultHearIt` return a runner, the built app shows no "Hear it" and leads with Solo as the primary action. The console frame now carries the product name "Dead Air" and the mute control; the notice is on Entry only._
+- [x] 21. Hear it screen (interface part)
+  - `src/transport/hear-it-types.ts` (types only, design "Interfaces the signal-engineer provides"); `src/ui/shell/HearIt.tsx` runs an injected `RunHearIt`, shows the line state, the bytes as they arrive, one result sentence and the fallback reason; "Try Solo" and "Back".
+  - Test `HearIt.test.tsx` with a fake runner: bytes appear as progress arrives; each reason has its sentence; abort on Back.
+  - _Requirements: 1.2, 1.3_
+- [x] 22. Line words, live line, signal text
+  - "Line: quiet / sending / receiving / collision" (`StatusLine.carrierText`); the status line moves inside the console and shows the latest line only; the signal indicator renders nothing when the mode has no measurement.
+  - _Requirements: 3.1, 3.8, 6.4_
+  - _Note (2026-12-01): the live region keeps the newest three lines and shows only the newest; the older two are visually hidden, so two lines added in one update are both announced. Acoustic mode before any burst still says "Signal level: no message heard yet."; only modes with no measurement say nothing._
+- [x] 23. Sent list on both consoles
+  - "Sent" list from `sentItems` under each console, in the player's words; RunHost records `text` on each send.
+  - _Requirements: 4.6_
+  - _Note (2026-12-01): the list sits under the console, rendered by RunHost for both roles (`SentList.tsx`). The text is decoded from the sent payload, so the Booth and Tower components needed no new prop. The Tower's own "Sent: ..." line is removed in favour of the list._
+- [x] 24. Console progress, Next minute, ending early
+  - "Minute N of M" and "Time moves when a message arrives." once; "Next minute" (key N) after 10 s with nothing arriving; "End the drill at minute N?" with "End the drill" / "Keep going" (Escape keeps going).
+  - Tests in `RunHost.test.tsx` with the injected scheduler.
+  - _Requirements: 4.5, 4.8, 4.9, 4.11_
+- [x] 25. Decision options in the choice-button style
+  - Bordered control per option, key in mono, label; same metrics as Night Desk's actions list, written in `decision.css` from the shared design tokens (no code copied between apps).
+  - _Requirements: 4.10_
+  - _Note (2026-12-01): there is no shared tokens or controls stylesheet both apps can import, so the style is written again in `decision.css` from the same tokens (no code copied). A shared stylesheet would sit outside this spec's scope; recorded as a follow-up._
+- [x] 26. Resume and ended runs
+  - "Start over" beside "Resumed your saved run." clears the save and returns to Entry; ending a drill stores `dead-air:run:ended`; a reload with it opens the replay; "Run again" clears it.
+  - _Requirements: 1.6, 1.7_
+- [x] 27. Hear it runner — _Owner: signal-engineer_
+  - [x] 27.1 `src/transport/hear-it.ts` exporting `runHearIt: RunHearIt` (types in `hear-it-types.ts`). Sound path over `AcousticTransport` / `createWebAudioIO`; detect a device that cancels its own speaker and fall back to the simulated path with reason `self-cancelled`; denied / unavailable / insecure / timeout fall back the same way. Simulated path modulates and demodulates in memory and reports `bytes` progress at the decode rate. Report `line` and `level` progress.
+  - [x] 27.2 `createDefaultHearIt()` in `src/ui/shell/factories.ts` returns the runner (lazy import), so Entry shows "Hear it".
+  - [x]* 27.3 Property test `src/transport/hear-it.prop.test.ts` — **Property 11**, tag `Feature: consoles, Property 11: Hear it decodes a growing prefix`. Example tests for each fallback reason with an `AudioIO` double.
+  - _Requirements: 1.2, 1.3, 3.6_
+  - _Note (2026-12-01): built as `createHearIt(deps)` plus the browser `runHearIt`; design "Signal side as built" gives the rules. The sound path reuses `selectTransport` (probe, timeout, abort) and `AcousticTransport` with the new `hearOwnSignal` option, the one exception to half-duplex. A device that cancels its own speaker is detected after playback plus 800 ms: nothing with a readable header was heard and the loudest window while playing stayed under −34 dBFS (or none was measured). A loud room with nothing readable gives `timeout`. A playback error gives `unavailable`. Example tests in `hear-it.test.ts` use an `AudioIO` double for each reason; no test here used real audio hardware._
+- [x] 28. Level readings — _Owner: signal-engineer_
+  - [x] 28.1 Level readings while sending or receiving: the acoustic transport and the worklet report `{ dbfs, measured: true }` per analysis window through an optional `onLevel(listener)` on `Transport`; scripted and loopback report carrier on/off with `measured: false`. No reading is invented.
+  - [x] 28.2 Pure `levelTrace(readings, width)` in `src/ui/fx/waterfall/level.ts`.
+  - [x]* 28.3 Property test `level.prop.test.ts` — **Property 12**, tag `Feature: consoles, Property 12: The level strip draws only what was measured`.
+  - _Requirements: 3.7, 3.8_
+  - _Note (2026-12-01): the reading is now the union `LevelReading` in `transport/types.ts` (`{ measured: true, dbfs }` or `{ measured: false, carrier }`), so a simulated line carries no number (design correction). The worklet meters 20 ms windows with the pure `LevelMeter`. Fast-check found that `levelTrace` overflowed to Infinity for a width near the float maximum (seed 836821594); fixed by dividing before multiplying and pinned as an example. Transport half of Property 12 in `transport/level-readings.prop.test.ts`._
+- [x] 29. Partial decode — _Owner: signal-engineer_
+  - Optional `onPartial(listener: (p: { sender: string; bytes: Uint8Array; expected: number }) => void)` on the acoustic transport, reporting the decoded prefix of a burst in progress. Example test with an `AudioIO` double.
+  - _Requirements: 3.6_
+  - _Note (2026-12-01): `onPartial` is a method on `AcousticTransport` (it is not on the `Transport` interface; only sound has a burst in progress). The worklet posts the open burst's new samples every 125 ms (`BurstCapture.takeNew`); the pure `parsePartial` in `modem/frame.ts` reads the prefix. Property 13 in `modem/frame.partial.prop.test.ts`, `transport/acoustic-capture.prop.test.ts` and `transport/acoustic-partial.test.ts`._
+- [x] 30. Visible parts and evidence (interface, after 27 to 29)
+  - [x] 30.1 Pure `pushReading` in `level.ts`; property test in `level-window.prop.test.ts` — **Property 14**, tag `Feature: consoles, Property 14: The level window keeps the newest readings in order`.
+  - [x] 30.2 `LevelStrip` and `usePrefersReducedMotion`; tests in `LevelStrip.test.tsx` (name, one polyline, static under reduced motion).
+  - [x] 30.3 Hear it screen shows the strip and counts characters; partial characters hidden under reduced motion. Tests in `HearIt.test.tsx`.
+  - [x] 30.4 RunHost: `onLevel` (in `ConsoleLevel.tsx`) and `onPartial` subscriptions, strip under the line state in both consoles, partial entry on the Booth teleprinter. Tests in `RunHost.batch5.test.tsx` and `BoothConsole.test.tsx`.
+  - [x] 30.5 Screenshots, in `docs/evidence/dead-air-batch5/` with a README on how each state was reached.
+  - `LevelStrip` (SVG, one 1 px ink line, `role="img"`, static under reduced motion) on the Hear it screen and in the console while sending or receiving; partial text filling in on the Booth (at once under reduced motion); "Hear it" wired from Entry through `createDefaultHearIt`.
+  - Screenshots with the Playwright MCP of entry, Hear it, console mid-send, end and replay at 390 and 1440, light and dark, into `docs/evidence/dead-air-batch5/`.
+  - _Requirements: 1.2, 3.6, 3.7_
+  - _Note (2026-12-01): the screenshots showed that a simulated carrier gives one reading per change, which drew nothing, so a single reading is now held across the strip. They also showed the flat line rendering as two grey pixel rows; the line is offset half a pixel. Removed after looking: "Enter sends.", the hairline above each decision option, the Booth's side inset, and the stale sound line above the replay. The Hear it captures fell back with `self-cancelled` on the browser's microphone; no hardware check was done in this task._
+
+- [x] 31. Review fixes, signal side (2026-12-01) — _Owner: signal-engineer_
+  - [x] 31.1 Sending over an open burst: `AcousticTransport.send` emits one `collision` when a burst was open; RunHost clears the partial on every local send and adds "The line was busy when you sent."; the Booth shows `sending`, not `receiving`. Open text is grey with "Still arriving, not checked." Tests in `acoustic-partial.test.ts`, `acoustic-open-burst.prop.test.ts` (**Property 15**), `RunHost.batch5.test.tsx`, `BoothConsole.test.tsx`.
+  - [x] 31.2 Hear it wording for `self-cancelled` says what was observed (`HearIt.tsx`, comments in `hear-it.ts` and `hear-it-types.ts`). Test in `HearIt.test.tsx`.
+  - [x] 31.3 A failed Hear it marks every shown character unreadable: pure `hearItShown` in `src/ui/shell/hear-shown.ts`, **Property 17** in `hear-shown.prop.test.ts`, example in `HearIt.test.tsx`.
+  - [x] 31.4 Mute during Hear it: `HearItOptions.muteSignal`; the runner closes the transport and finishes over the simulated line with reason `muted`; HearIt aborts it when the mute control turns on. Tests in `hear-it.test.ts` and `HearIt.test.tsx`.
+  - [x] 31.5 Reduced-motion strip: pure `holdWindow` in `level.ts`, **Property 16** in `level-hold.prop.test.ts`; `LevelStrip` uses it. Test in `LevelStrip.test.tsx` and `RunHost.batch5.test.tsx` with readings arriving after the state change.
+  - [x] 31.6 Strip name: `LevelStrip` `named` prop; `aria-hidden` on Hear it and the Booth, named on the Tower. Tests in `LevelStrip.test.tsx`, `HearIt.test.tsx`, `RunHost.batch5.test.tsx`.
+  - _Requirements: 1.2, 3.3, 3.4, 3.6, 3.7_
+  - _Note (2026-12-01): `apps/dead-air` tests 545 → 566 after this task, typecheck clean; root runs not done here. The collision is emitted only where the transport knows a burst was open (the worklet reported progress for it). The partner device cannot learn of it, since it was transmitting; its own log shows only its send. No hardware check was done: the mute stop relies on closing the audio context, which is checked with an `AudioIO` double, not a real speaker. The Booth strip became `aria-hidden` too, since the Booth prints the line words like Hear it does._
+Tests added in tasks 16 to 26: `src/ui/copy.test.tsx`, `src/ui/shell/sent.prop.test.ts`, `src/ui/shell/advance.prop.test.ts`, `src/ui/shell/HearIt.test.tsx`, `src/ui/shell/RunHost.batch5.test.tsx`, plus Property 10 in `composer.prop.test.ts` and new cases in `Entry.test.tsx`, `StatusLine.test.tsx` and `ConsoleFrame.test.tsx`. Existing tests were updated for the new copy and role names. Assertions in `RunEnd.test.tsx` and `a11y.test.tsx` that read the kit replay's text now match the figure and the words, not the exact cell or sentence, because seance-replay Batch 3 changes that text in the same run.
+
+### Batch 5 requirement → task coverage
+
+| Req | Task(s) | Property |
+| --- | --- | --- |
+| 1.1 | 20 | — |
+| 1.2 | 21, 27, 30, 31 | P11, P17 |
+| 1.3 | 21, 27 | — |
+| 1.5 | 20 | — |
+| 1.6, 1.7 | 26 | — |
+| 3.1 | 22 | P1 |
+| 3.2 | 19 | P10 |
+| 3.4 | 31 | P15 |
+| 3.6 | 27, 29, 30, 31 | P11, P13, P15 |
+| 3.7 | 28, 30, 31 | P12, P13, P14, P16 |
+| 3.8 | 22, 28 | P12 |
+| 3.9 | 19 | — |
+| 4.4, 4.5, 4.7 | 16 | — |
+| 4.6 | 17, 23 | P8 |
+| 4.8 | 18, 24 | P9 |
+| 4.9, 4.11 | 24 | — |
+| 4.10 | 25 | — |
+| 6.4 | 22 | — |

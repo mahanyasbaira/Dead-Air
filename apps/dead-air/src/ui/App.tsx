@@ -47,16 +47,10 @@ export function App() {
     <div className="app">
       <a className="skip-link" href="#main">Skip to main content</a>
 
-      <div className="sim-banner" role="note" aria-label="Simulation notice">
-        SIMULATION — fictional exercise, not real
-        <span className="mode">
-          Demo mode: all data is synthetic. No accounts, network alerts, or real advice.
-        </span>
-      </div>
 
       <header>
         <h1>{scenario.title}</h1>
-        <p className="muted">{scenario.simulationNotice}</p>
+        <p className="muted" role="note" aria-label="Simulation notice">{scenario.simulationNotice}</p>
       </header>
 
       <main id="main">
@@ -73,9 +67,8 @@ export function App() {
               ))}
             </ul>
             <p className="muted">
-              You will switch between both roles in one browser. This is a demonstration,
-              not secure multi-user access control. One fictional message is delayed on
-              purpose — watch for the "dead air".
+              You switch between both roles in one browser. One message is delayed on
+              purpose. Watch for the dead air.
             </p>
             <button className="btn primary" onClick={() => setPhase("play")}>
               Start the exercise
@@ -90,7 +83,7 @@ export function App() {
               <span className="progress-text">
                 {stepIndex + 1} of {steps.length}
               </span>{" "}
-              <span className="muted">(sim-minute {state.cursorSimTime})</span>
+              <span className="muted">(minute {state.cursorSimTime})</span>
             </h2>
 
             <div className="role-tabs" role="tablist" aria-label="Choose a role to view">
@@ -172,10 +165,6 @@ export function App() {
         )}
       </main>
 
-      <footer className="muted">
-        Dead Air is a fictional tabletop SIMULATION built for discussion. It is not an
-        emergency product and gives no real-world advice.
-      </footer>
     </div>
   );
 }

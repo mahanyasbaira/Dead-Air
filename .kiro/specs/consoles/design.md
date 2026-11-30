@@ -456,3 +456,345 @@ Waterfall rendering and acoustic-mode behaviour depend on real audio hardware an
 are verified by the manual checks recorded in `docs/RESULTS.md`, consistent with
 the signal-chain spec. The pure spectrum-frame and lamp-state logic they feed is
 covered by the property and unit tests above.
+
+## Batch 5 (2026-12-01): Dead Air reads as a product, and you can hear it alone
+
+Covers requirements 1.1, 1.2, 1.5 to 1.7, 3.1, 3.2, 3.6 to 3.9, 4.4 to 4.11
+and 6.4. Where this section and the older text above disagree, this section
+wins. The interface still only reads engine state and dispatches log entries;
+no drill rule lives in a component.
+
+### Screens
+
+- **Entry.** Title "Dead Air", the one sentence, "Hear it" as the one primary
+  (filled) button, "Solo" as a bordered button, then "Two tabs" and "Two
+  devices (experimental)" as text links. The notice "Fiction. Practice drill. It
+  does not replace your organisation's own training." (the scenario's
+  `simulationNotice`) sits in the entry bar beside the mute control. The console frame keeps the
+  mute control and drops the notice (1.5).
+- **Hear it.** A screen of its own reached from Entry. It shows one sentence
+  ("This device plays a short message and listens for it."), the line state,
+  the bytes as they arrive (mono, one glyph per character, damage marked as in
+  Property 3), and one result sentence. If the run fell back to the simulated
+  line, one sentence says why. "Try Solo" and "Back" sit under the result.
+  The demonstration is driven by an injected `RunHearIt` (below); the screen
+  holds no modem code.
+- **Console.** Header row "Minute N of M" (mono), then the line state ("Line:
+  quiet" …), the live line (6.4, the latest sound twin, one polite region),
+  the console, a "Sent" list, the decision, and the actions. "Time moves when
+  a message arrives." is printed once, under the progress line (4.11).
+- **Ending early.** "See the replay" before the last beat swaps the action row
+  for "End the drill at minute N?" with "End the drill" and "Keep going";
+  focus moves to the question and Escape keeps going (4.9).
+
+### Data model changes
+
+```ts
+/** A send may carry the words the player typed, so the Sent list survives a reload. */
+interface SendRecord { /* …as before… */ text?: string }
+
+/** "Next minute": the player moved time on. Applied as the kit's jumpTo. */
+type ConsoleLogEntry =
+  | { kind: "wire"; event: TransportEvent }
+  | { kind: "decision"; decision: RecordedDecision }
+  | { kind: "send"; send: SendRecord }
+  | { kind: "advance"; simTime: number };
+
+type SentState = "on-air" | "arrived" | "damaged" | "collided" | "lost" | "sent";
+interface SentItem { id: string; text: string; sendTime: number; state: SentState }
+```
+
+`text` and `advance` are additions; the save `version` stays 1, as with
+`airtime` before. A save written before them restores unchanged. The ended
+state of a run is stored under its own key (`dead-air:run:ended`), beside the
+role key, so `PersistedRun` is unchanged.
+
+`sentItems(log, role, { onAir, knowsOutcome })` is pure. A send's state comes
+from the outcome with the same id: `received` → arrived, `garbled` → damaged,
+`collision` → collided. With no outcome: the latest send while the carrier is
+on → on air; otherwise lost where this device learns every outcome (Solo, the
+scripted line resolves the whole batch), and sent where it cannot (Two tabs,
+Two devices).
+
+"Next minute" appears after 10 s on the console with no wire outcome and the
+drill not finished. It appends `{ kind: "advance", simTime: nextSimTime(cursor) }`.
+In Solo it then resolves the scripted line, so partner messages scheduled by
+then arrive. The timer is the injected `schedule`, never a clock in the model.
+
+### Interfaces the signal-engineer provides
+
+Types live in `src/transport/hear-it-types.ts` (written in this batch, types
+only). The implementation is the signal-engineer's.
+
+```ts
+type HearItReason = "self-cancelled" | "denied" | "unavailable" | "insecure" | "timeout" | "muted";
+type HearItProgress =
+  | { kind: "line"; state: "quiet" | "sending" | "receiving" }
+  | ({ kind: "level" } & LevelReading)                    // one per analysis window
+  | { kind: "bytes"; bytes: Uint8Array; expected: number }  // decoded prefix, grows
+  | { kind: "fallback"; reason: HearItReason };             // switched to the simulated line
+type HearItResult =
+  | { kind: "heard"; channel: "sound" | "simulated"; payload: Uint8Array;
+      undecodable: readonly number[]; reason?: HearItReason }
+  | { kind: "failed"; channel: "sound" | "simulated"; reason: HearItReason };
+interface HearItOptions {
+  message: Uint8Array;            // "Wind picking up at the stage." (29 bytes)
+  signal: AbortSignal;            // aborted when the screen closes; release the microphone
+  onProgress(p: HearItProgress): void;
+  isMuted(): boolean;             // read before playing; true => simulated line, reason "muted"
+  muteSignal?: AbortSignal;       // aborted when mute turns on during the run (1.2)
+}
+type RunHearIt = (options: HearItOptions) => Promise<HearItResult>;
+```
+
+- `src/transport/hear-it.ts` exports `runHearIt: RunHearIt`. The sound path
+  reuses `AcousticTransport` / `createWebAudioIO`; it detects a microphone
+  that does not pick up the speaker (nothing decodable heard while it plays) and then
+  runs the same message over the simulated line, returning `channel:
+  "simulated"` with the reason. The simulated path modulates and demodulates
+  in memory, so the bytes still arrive at the decode rate.
+- `factories.ts` exports `createDefaultHearIt(): RunHearIt | undefined`. It
+  returns `undefined` until the signal-engineer task lands; Entry hides "Hear
+  it" while it is undefined.
+- Level strip: the acoustic transport (and `runHearIt`) report a `level`
+  reading per analysis window while sending or receiving; the scripted and
+  loopback transports report carrier on/off only (`measured: false`). A pure
+  `levelTrace(readings, width)` gives the points the strip draws. The visible
+  `LevelStrip` (SVG, one 1 px ink polyline, `role="img"` with the line state
+  as its name) is built in the final interface step.
+- Partial decode (3.6): the acoustic transport may report the decoded prefix
+  of a burst in progress through an optional `onPartial(listener)`; the Booth
+  shows it in place of the line until the outcome arrives.
+- Sending over an open burst (3.4, review 2026-12-01). In the drill a send
+  turns capture off, which drops the open burst. If a burst was open (the
+  worklet had reported progress for it), `AcousticTransport.send` first emits
+  one `collision` from the partner to this device, stamped with `now()` like
+  any heard outcome, so the log records it and the partial is cleared by the
+  same rule as any outcome from that sender. RunHost also clears the partial
+  on every local send and adds the live line "The line was busy when you
+  sent." when one was open. `hearOwnSignal` runs never do this.
+
+### Signal side as built (tasks 27 to 29)
+
+Correction, 2026-12-01: the level reading was first written as `{ dbfs,
+measured }`. A simulated line has no level, so a `dbfs` number there would be
+invented. The reading is a union, defined in `src/transport/types.ts`:
+
+```ts
+type LevelReading =
+  | { measured: true; dbfs: number }        // RMS of one analysis window, floored at -120
+  | { measured: false; carrier: boolean };  // simulated line: carrier on or off, nothing else
+type LevelListener = (reading: LevelReading) => void;
+interface PartialDecode { sender: string; bytes: Uint8Array; expected: number }
+interface Transport { /* …as before… */ onLevel?(listener: LevelListener): Unsubscribe }
+// AcousticTransport only:
+onPartial(listener: (p: PartialDecode) => void): Unsubscribe
+```
+
+- **Readings.** The worklet meters the microphone in windows of 20 ms
+  (`LEVEL_WINDOW_SECONDS`) whether or not it is capturing, and posts
+  `{ dbfs, capturing }` per window. `AcousticTransport` passes a window on as
+  `{ measured: true, dbfs }` only while it transmits or a burst is being
+  captured. Scripted and loopback report `{ measured: false, carrier: true }`
+  when a local send starts and `carrier: false` when it ends (`resolve()` for
+  scripted, `endTransmit()` for loopback). They report nothing for an inbound
+  message, which has no duration on a simulated line.
+- **Partial decode.** While a burst is open the worklet posts the new samples
+  every 125 ms (`PARTIAL_EVERY_SECONDS`); `createWebAudioIO` hands the burst so
+  far to `AudioIO.onBurstProgress`. The transport demodulates that prefix and
+  reads it with the pure `parsePartial(frameBytes)` in `modem/frame.ts`: once
+  preamble, sync and a length of at most 64 are read, it returns the payload
+  bytes read so far and the declared length. The transport reports a partial
+  only when it adds bytes, and once more for the whole burst before the
+  outcome. A partial is a display aid: the outcome (`received` / `garbled`)
+  still comes from `parse` and the CRC.
+- **`levelTrace(readings, width, height = 16)`** in
+  `src/ui/fx/waterfall/level.ts`. One entry per window, `null` for a window
+  with no reading. Window i of n sits at `x = i · width / (n − 1)` (one window:
+  `x = 0`). A measured reading maps −60 dBFS … 0 dBFS to `y = height … 0`,
+  clamped. An unmeasured reading draws `y = height / 2` with the carrier on and
+  `y = height` with it off. A `null` window gives no point.
+- **`runHearIt`** (`src/transport/hear-it.ts`), built by `createHearIt(deps)`
+  so tests inject the microphone, the audio seam and the wait:
+  1. If `isMuted()` is true, it uses the simulated path with reason `muted`
+     and asks for no microphone.
+  2. Otherwise it asks for the microphone through `selectTransport` (the same
+     probe, 10 s timeout and abort handling as the drill). Its causes map to
+     reasons: `denied` → `denied`, `no-device` and `error` → `unavailable`,
+     `insecure` → `insecure`, `timeout` → `timeout`.
+  3. On the sound path it builds an `AcousticTransport` with
+     `hearOwnSignal: true`. This is the one exception to half-duplex: capture
+     stays on while the speaker plays, because hearing itself is the point of
+     the demonstration. The drill's transports never set it.
+  4. It plays the framed message. Line `sending` starts with the playback and
+     changes to `receiving` with the first decoded byte. It forwards each
+     measured level and each partial (as a `bytes` event that only ever
+     extends the previous one).
+  5. It then waits up to 800 ms after playback (`HEAR_GRACE_MS`) for an
+     outcome. `received` → `heard` on `sound` with no undecodable bytes.
+     `garbled` with a readable header → `heard` on `sound`, with the bytes as
+     read; every position that is missing or differs from the sent message is
+     listed as undecodable (the runner knows what it sent). Nothing with a
+     readable header → the device did not hear itself. If the loudest window
+     while the speaker played stayed under the capture threshold (−34 dBFS),
+     or no window was measured, the reason is `self-cancelled`; if the room was
+     loud but nothing could be read, it is `timeout`. The id `self-cancelled`
+     is kept, but the screen words only what was observed: "The microphone did
+     not pick up the speaker (some devices remove their own sound from the
+     microphone), so the message went over the simulated line instead." A
+     muted speaker, an OS-muted microphone or a distant one read the same.
+  5a. Mute during the run (review, 2026-12-01). When `muteSignal` aborts
+     while the sound path is open, the runner closes the transport at once
+     (closing the audio context stops the tones), reports line `quiet`, and
+     finishes over the simulated line with reason `muted`. The screen aborts
+     `muteSignal` when the visible mute control turns on.
+  6. On any fallback it reports `fallback`, releases the microphone, and runs
+     the simulated path: the message is framed and modulated at 48 kHz in
+     memory, then demodulated one byte-time (8 symbols, about 53 ms) at a time,
+     so the bytes arrive at the rate sound would deliver them. Level readings
+     there are `measured: false`. The in-memory line adds no noise, so the
+     result is the message, intact.
+  7. Aborting `signal` closes the transport (which stops every microphone
+     track) and rejects with the abort reason. A microphone that arrives after
+     the abort is released by `selectTransport`.
+- `createDefaultHearIt()` returns a runner that imports `hear-it.ts` on first
+  use, so no audio code loads until a person chooses "Hear it".
+
+### Visible parts as built (task 30)
+- **`LevelStrip`** (`src/ui/fx/waterfall/LevelStrip.tsx`). One SVG, 16 px
+  tall, full column width up to 320 px, `role="img"` named by the line state
+  ("Line: sending"). It draws `levelTrace` of the newest readings as one 1 px
+  ink polyline (`vector-effect: non-scaling-stroke`) and nothing else: no
+  frame, no fill, no axis. A window with no reading leaves a gap.
+- **Reading window.** The pure `pushReading(window, reading, size)` in
+  `level.ts` keeps the newest `size` readings (`LEVEL_WINDOW = 120`, 2.4 s of
+  20 ms windows), oldest first. Property 14.
+- **Where it shows.** On the Hear it screen while the line is `sending` or
+  `receiving`. On the console (both roles, rendered by RunHost above the
+  console) while this device transmits or a partial decode is open. The row
+  keeps its 16 px height when the strip is hidden, so nothing below it moves.
+  The window is cleared when the line goes quiet.
+- **Reduced motion (3.7).** After each change of line state the strip
+  draws the first window that holds a reading and keeps it until the next
+  change; it does not redraw per reading. The pure
+  `holdWindow(held, label, readings)` in `level.ts` decides it (Property 16).
+  First written as "the window as it stood when the state changed", which on
+  the console was always the empty window just cleared for "quiet".
+- **Name (3.7, review 2026-12-01).** Where the line state is printed beside
+  the strip (Hear it, the Booth's line words), the SVG is `aria-hidden` and
+  has no role, so the state is announced once. On the Tower, which prints no
+  line words, it keeps `role="img"` named by the line state.
+- **Partial text (3.6).** RunHost subscribes to `onPartial` when the transport
+  has it (sound only). The Booth's teleprinter shows the open burst as a last
+  entry, "From Tower", the characters so far in mono and "N of M characters".
+  The entry goes when that sender's outcome is logged, or when this device
+  starts sending (3.4). The open text is grey, not ink, and its meta line
+  reads "Still arriving, not checked. N of M characters", because no CRC has
+  passed yet. Under reduced motion no
+  partial is shown, so the text appears at once with its outcome. The Hear it
+  screen follows the same rule: under reduced motion it shows the count but
+  not the characters until the result.
+- A single reading (a simulated carrier reports once per change) is held
+  across the strip as a flat line, so one reading still draws.
+- The replay screen repeats no sound line above the replay: nothing plays
+  there (6.4 places the live line inside the console).
+- Removed after looking at the screenshots: the "Enter sends." line under
+  the Booth composer (Enter submitting a one-line field is the browser
+  default; the key still works), the hairline above each decision option (the
+  option's own border separates them), and the Booth's 24 px side inset, which
+  pushed its column out of line with the rest of the console.
+- The counts on the Hear it screen read "characters", not "bytes" (DR2's rule
+  for the replay applied here too).
+### Correctness properties (Batch 5)
+
+#### Property 8: The Sent list is total and agrees with the log
+*For any* log and role, `sentItems` returns exactly one item per distinct send
+id by that role, in send order, each with exactly one state. The state is
+`arrived`, `damaged` or `collided` exactly when the log holds a `received`,
+`garbled` or `collision` outcome with that id; `on-air` only for the latest
+send and only while the carrier is on; otherwise `lost` when the device knows
+every outcome and `sent` when it does not. The item text is the send's `text`,
+or, for a save without it, the byte count in words.
+**Validates: Requirements 4.6**
+
+#### Property 9: "Next minute" moves to exactly the next beat
+*For any* valid log whose cursor is before the last beat, appending an
+`advance` entry at `nextSimTime(cursor)` sets the cursor to that time; the
+cursor never moves backwards; deriving state from the whole log equals applying
+the entries one by one; and the persisted run round-trips with `advance`
+entries and send `text` (extends Property 7).
+**Validates: Requirements 4.8, 6.2**
+
+#### Property 10: Characters left never lies
+*For any* text, the composer shows `N = max(0, 64 − utf8Length(text))` as
+"About N characters left" while the text fits, and "Too long by K characters"
+with `K = utf8Length(text) − 64` exactly when it does not; the sent payload is
+at most 64 bytes.
+**Validates: Requirements 3.2**
+
+#### Property 11 (signal-engineer): Hear it decodes a growing prefix
+*For any* message of 1 to 40 printable ASCII bytes run on the simulated path,
+the `bytes` progress events form a non-decreasing chain of prefixes of the
+final payload, `expected` equals the message length, and a `heard` result
+carries a payload equal to the message.
+**Validates: Requirements 1.2, 3.6**
+
+#### Property 12 (signal-engineer): The level strip draws only what was measured
+*For any* sequence of level readings, `levelTrace` returns finite points inside
+the strip; a reading with `measured: false` draws only a flat on or off level;
+no point is produced for a window with no reading.
+**Validates: Requirements 3.7, 3.8**
+
+#### Property 13 (signal-engineer): A partial decode never runs ahead of the frame
+*For any* payload of 0 to 64 bytes and any cut of its frame, `parsePartial`
+of the cut returns nothing until the length byte is read, then a prefix of the
+payload with `expected` equal to the payload length, and never more bytes than
+the cut holds. *For any* way the microphone's blocks are split, the level meter
+gives one reading per whole 20 ms window, equal to the RMS of that window in
+dBFS, and the samples the capture hands on while a burst is open
+(`BurstCapture.takeNew`) are, in order, a prefix of the burst it finally
+returns. *For any* payload on a clean line, the acoustic transport's partials
+are prefixes of the payload that only grow, ending with the whole payload.
+
+**Validates: Requirements 3.6, 3.7**
+
+#### Property 14: The level window keeps the newest readings in order
+*For any* sequence of readings (including `null`) and any size from 1 to 500,
+folding them with `pushReading` gives at most `size` entries, equal to the
+last `min(size, n)` readings of the sequence in their original order; the
+input window is never changed.
+**Validates: Requirements 3.7**
+#### Property 15 (signal-engineer): An open burst never outlives a local send
+*For any* payload and any cut of its frame that the acoustic transport has
+reported as progress, a drill send (no `hearOwnSignal`) emits exactly one
+`collision` from the partner to this device before capture is turned off,
+and no later partial or outcome for that burst; with no burst open it emits
+no event. A `hearOwnSignal` send emits no collision.
+**Validates: Requirements 3.4, 3.6**
+#### Property 16: The reduced-motion strip holds the first drawn window
+*For any* sequence of (line state, window) updates, `holdWindow` returns the
+window it held while the state is unchanged and the held window has a
+reading; on a state change, or while the held window has no reading, it takes
+the current window. So once a window with a reading is held, it does not
+change until the state does.
+**Validates: Requirements 3.7**
+#### Property 17: A failed Hear it shows nothing as readable
+*For any* result and any decoded bytes, `hearItShown` marks every glyph
+garbled when the result is `failed`, returns the result's own marked line
+when it is `heard`, and before a result returns the bytes so far (none under
+reduced motion).
+**Validates: Requirements 1.2, 3.3**
+### Example tests (Batch 5)
+
+- Copy: rendered Entry, role screen, console, decision and replay, and every
+  string in the scenario and its brief, contain none of "(fictional)",
+  "pretend", "make-believe", "Discussion only", "not policy", "sim-minute",
+  "Sim-minute", "Dispatch" or "Field Lead" (4.4, 4.5, 4.7).
+- Entry: the sentence, one primary "Hear it", "Solo" as a button, two text
+  links, the notice on Entry and not on the console (1.1, 1.5).
+- Resume: "Start over" beside "Resumed your saved run." clears the save (1.6);
+  an ended run reopens its replay on reload (1.7).
+- Console: "Line: quiet" words (3.1); no signal text in Solo (3.8); the
+  placeholder (3.9); confirm before ending early (4.9); "Time moves when a
+  message arrives." exactly once (4.11); one live line inside the console (6.4);
+  "Next minute" after 10 s of nothing arriving, with key N (4.8).

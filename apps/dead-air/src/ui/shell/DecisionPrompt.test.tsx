@@ -61,7 +61,7 @@ describe("DecisionPrompt", () => {
       recordedAtSimTime: 0,
     });
     expect(screen.getByText(/You chose: Suggest holding the acoustic set at/).textContent).toContain(
-      "sim-minute 0",
+      "minute 0",
     );
   });
 
@@ -74,9 +74,9 @@ describe("DecisionPrompt", () => {
   it("replaces the choice when changed before the lock", async () => {
     const box = setup();
     await userEvent.click(screen.getByRole("button", { name: "Suggest holding the acoustic set" }));
-    await userEvent.click(screen.getByRole("button", { name: "Ask Field Lead for a status check" }));
+    await userEvent.click(screen.getByRole("button", { name: "Ask Tower for a status check" }));
     expect(chosen(box, "dispatch")?.optionId).toBe("d-ask");
-    expect(screen.getByText(/You chose: Ask Field Lead for a status check/)).toBeTruthy();
+    expect(screen.getByText(/You chose: Ask Tower for a status check/)).toBeTruthy();
     expect(screen.queryByText(FIXED_SENTENCE)).toBeNull();
   });
 

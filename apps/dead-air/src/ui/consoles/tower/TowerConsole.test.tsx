@@ -61,7 +61,8 @@ describe("TowerConsole chrome", () => {
     await user.type(screen.getByRole("textbox", { name: "Free text" }), "x".repeat(65));
     await user.click(screen.getByRole("button", { name: "Send" }));
     expect(onSend).not.toHaveBeenCalled();
-    expect(screen.getByText(/Not sent: 1 byte over the 64-byte limit/)).toBeInTheDocument();
+    expect(screen.getByText("Not sent. Shorten the text.")).toBeInTheDocument();
+    expect(screen.getByText(/Too long by 1 character\./)).toBeInTheDocument();
   });
 
   it("sends free text within the limit", async () => {

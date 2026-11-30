@@ -22,6 +22,8 @@ const HEIGHT = 16;
 
 export function SignalIndicator({ mode, lastMeasurement }: SignalIndicatorProps) {
   const model = signalIndicator(mode, lastMeasurement);
+  // Nothing is measured in this mode, so nothing is said (consoles 3.8).
+  if (model.kind === "unavailable" && mode !== "acoustic") return null;
   if (model.kind === "unavailable") {
     return <p className="signal-indicator">{model.text}</p>;
   }

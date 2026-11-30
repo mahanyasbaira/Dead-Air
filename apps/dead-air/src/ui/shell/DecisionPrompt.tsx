@@ -27,9 +27,9 @@ export interface DecisionPromptProps {
 
 export const FIXED_SENTENCE = "This decision is fixed. The next beat has already begun.";
 
-/** Sim-time is whole sim-minutes in this scenario format. */
+/** Scenario time is whole minutes (consoles 4.5). */
 export function formatSimTime(simTime: number): string {
-  return `sim-minute ${simTime}`;
+  return `minute ${Math.round(simTime)}`;
 }
 
 function isTextTarget(target: EventTarget | null): boolean {

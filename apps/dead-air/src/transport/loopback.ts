@@ -52,6 +52,7 @@ import {
 import { NOMINAL_AIRTIME } from "./scripted";
 import { HalfDuplexState, ListenerRegistry, StatusRegistry } from "./halfduplex";
 import type {
+  LevelListener,
   Transport,
   TransportFrame,
   TransportListener,
@@ -182,6 +183,8 @@ export class LoopbackTransport implements Transport {
   private readonly registry = new ListenerRegistry();
   private readonly statuses = new StatusRegistry();
   private readonly halfDuplex = new HalfDuplexState();
+  private readonly levels = new Set<LevelListener>();
+  private carrier = false;
   private readonly options: LoopbackTransportOptions;
   /** Local sends still occupying the air, for collision detection. */
   private readonly active: ActiveSend[] = [];
@@ -205,6 +208,23 @@ export class LoopbackTransport implements Transport {
   }
 
   /**
+   * Carrier on when a local send starts and off when it ends (consoles 3.7).
+   * A simulated line has no level, so every reading is `measured: false`.
+   */
+  onLevel(listener: LevelListener): Unsubscribe {
+    this.levels.add(listener);
+    return () => {
+      this.levels.delete(listener);
+    };
+  }
+
+  private setCarrier(on: boolean): void {
+    if (this.carrier === on) return;
+    this.carrier = on;
+    for (const l of [...this.levels]) l({ measured: false, carrier: on });
+  }
+
+  /**
    * Link status: `error` (reason `"message-error"`) when the other tab's message
    * could not be read, and `ended` (reason `"closed"`) when this transport is
    * closed.
@@ -222,6 +242,7 @@ export class LoopbackTransport implements Transport {
     if (this.closed) return;
     const airtime = frame.airtime ?? NOMINAL_AIRTIME;
     this.halfDuplex.beginTransmit(frame.sendTime, airtime);
+    this.setCarrier(true);
     this.active.push({ sendTime: frame.sendTime, airtime });
 
     const message: LoopbackMessage = {
@@ -244,6 +265,7 @@ export class LoopbackTransport implements Transport {
   endTransmit(): void {
     this.halfDuplex.endTransmit();
     this.active.length = 0;
+    this.setCarrier(false);
   }
 
   private handleMessage(data: unknown): void {
@@ -272,6 +294,7 @@ export class LoopbackTransport implements Transport {
     if (this.closed) return;
     this.closed = true;
     this.registry.clear();
+    this.levels.clear();
     this.options.channel.onmessage = null;
     this.options.channel.onmessageerror = null;
     this.options.channel.close();

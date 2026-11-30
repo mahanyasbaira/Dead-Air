@@ -28,7 +28,6 @@
 }
 .entry-marker {
   margin: 0;
-  font-weight: 500;
 }
 .entry-title {
   font-size: 40px;
@@ -89,6 +88,53 @@
   outline: 2px solid var(--ink, #1a1916);
   outline-offset: 2px;
 }
+/* The one primary action: filled ink. */
+.entry-primary {
+  background: var(--ink, #1a1916);
+  color: var(--paper, #f5f2ea);
+}
+.entry-primary:hover {
+  background: var(--ink, #1a1916);
+  color: var(--paper, #f5f2ea);
+  text-decoration: underline;
+}
+.entry-btn {
+  min-height: 44px;
+}
+/* Two tabs and Two devices: text links, not buttons that compete with the primary. */
+.entry-links {
+  list-style: none;
+  margin: 24px 0 0;
+  padding: 0;
+  grid-column: 1 / span 8;
+}
+.entry-link-row {
+  margin: 0;
+  font-size: 13px;
+  line-height: 24px;
+}
+.entry-link {
+  min-height: 44px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: var(--ink, #1a1916);
+  font: 500 15px/24px var(--sans, "IBM Plex Sans", system-ui, sans-serif);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.entry-link:disabled {
+  color: var(--grey-1, #6b6861);
+  cursor: default;
+}
+.entry-link:focus-visible {
+  outline: 2px solid var(--ink, #1a1916);
+  outline-offset: 2px;
+}
+.entry-link-row .entry-sentence {
+  margin-left: 8px;
+}
 .entry-mute {
   font-weight: 400;
   font-size: 13px;
@@ -117,6 +163,7 @@
     row-gap: 8px;
   }
   .entry-modes,
+  .entry-links,
   .entry-lede,
   .entry-status {
     grid-column: 1 / span 12;
@@ -131,6 +178,7 @@
   }
 }
 @media print {
+  .entry-link,
   .entry-btn {
     display: none;
   }

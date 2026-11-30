@@ -1,7 +1,11 @@
 /**
- * Entry: the first screen of the shell (consoles 11.1, Req 1.1 and 1.3).
+ * Entry: the first screen of the shell (consoles 1.1, 1.3, 1.5).
  *
- * Three ways in, one sentence each. Solo and Two tabs resolve their transport
+ * One primary action, "Hear it", shown when a Hear it runner exists (see
+ * `createDefaultHearIt`); Solo as a secondary button (the primary when there is
+ * no runner); "Two tabs" and "Two devices (experimental)" as text links. The
+ * scenario's notice (it is practice and does not replace an organisation's own
+ * training) is on this screen and no other. Solo and Two tabs resolve their transport
  * directly. Two devices by sound goes through `selectTransport`; if the
  * microphone cannot be used, the reason is shown as plain text and Solo stays
  * available. The parent receives the choice through `onStart`.
@@ -10,6 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import { selectTransport, type MediaDevicesLike } from "../../transport/select";
 import type { Transport } from "../../transport/types";
 import type { PlayMode } from "./types";
+import { staticOnChannel9 } from "../../scenarios/static-on-channel-9";
 import { createDefaultAcoustic, createDefaultLoopback, createDefaultScripted } from "./factories";
 import "./entry.css";
 
@@ -33,15 +38,22 @@ export interface EntryProps {
   onMutedChange?: (muted: boolean) => void;
   /** Starting state of the mute control, when a parent already holds it. */
   initialMuted?: boolean;
+  /** Shows "Hear it" as the primary action; called when it is chosen. */
+  onHearIt?: () => void;
 }
 
-export const DRILL_MARKER = "Fiction. Practice drill.";
+/** The one plain notice product.md requires, read from the scenario (consoles 1.5). */
+export const DRILL_MARKER = staticOnChannel9.simulationNotice;
 
-const MODES: { id: PlayMode; name: string; sentence: string }[] = [
-  { id: "solo", name: "Solo", sentence: "Play against a scripted partner on this device." },
-  { id: "loopback", name: "Two tabs", sentence: "Open a second tab on this device and play across the two." },
-  { id: "acoustic", name: "Two devices by sound", sentence: "Two devices talk through speaker and microphone, with no network." },
+export const ENTRY_SENTENCE = "Two people, one bad line. Practise passing a message when only sound gets through.";
+
+export const MODES: { id: PlayMode; name: string; sentence: string }[] = [
+  { id: "solo", name: "Solo", sentence: "Play one role against a scripted partner. About four minutes." },
+  { id: "loopback", name: "Two tabs", sentence: "Play across two tabs on this device." },
+  { id: "acoustic", name: "Two devices (experimental)", sentence: "Two devices talk by speaker and microphone, with no network." },
 ];
+
+export const HEAR_IT_SENTENCE = "This device plays a short message and listens for it.";
 
 export function Entry(props: EntryProps) {
   const { onStart, onMutedChange } = props;
@@ -127,6 +139,10 @@ export function Entry(props: EntryProps) {
     }
   }
 
+  const [solo, ...links] = MODES;
+  const hearIt = props.onHearIt;
+  const soloClass = hearIt ? "entry-btn" : "entry-btn entry-primary";
+
   return (
     <main className="entry" aria-labelledby="entry-title">
       <header className="entry-bar">
@@ -136,22 +152,39 @@ export function Entry(props: EntryProps) {
         </button>
       </header>
 
-      <h1 id="entry-title" className="entry-title">Dead air</h1>
-      <p className="entry-lede">A two-person drill where the only link between you is sound, and a replay of what each of you knew when you decided.</p>
+      <h1 id="entry-title" className="entry-title">Dead Air</h1>
+      <p className="entry-lede">{ENTRY_SENTENCE}</p>
 
       <ul className="entry-modes">
-        {MODES.map((m) => (
-          <li key={m.id} className="entry-mode">
+        {hearIt && (
+          <li className="entry-mode">
+            <button type="button" className="entry-btn entry-primary" aria-describedby="entry-hear-sentence" onClick={() => { cancelPending(); hearIt(); }}>
+              Hear it
+            </button>
+            <p id="entry-hear-sentence" className="entry-sentence">{HEAR_IT_SENTENCE}</p>
+          </li>
+        )}
+        <li className="entry-mode">
+          <button type="button" className={soloClass} aria-describedby="entry-solo-sentence" onClick={() => void choose(solo.id)}>
+            {solo.name}
+          </button>
+          <p id="entry-solo-sentence" className="entry-sentence">{solo.sentence}</p>
+        </li>
+      </ul>
+
+      <ul className="entry-links">
+        {links.map((m) => (
+          <li key={m.id} className="entry-link-row">
             <button
               type="button"
-              className="entry-btn"
+              className="entry-link"
               aria-describedby={`entry-${m.id}-sentence`}
               disabled={busy && m.id === "acoustic"}
               onClick={() => void choose(m.id)}
             >
               {m.name}
-            </button>
-            <p id={`entry-${m.id}-sentence`} className="entry-sentence">{m.sentence}</p>
+            </button>{" "}
+            <span id={`entry-${m.id}-sentence`} className="entry-sentence">{m.sentence}</span>
           </li>
         ))}
       </ul>

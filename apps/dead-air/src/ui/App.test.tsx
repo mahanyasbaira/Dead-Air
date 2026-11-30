@@ -15,41 +15,41 @@ describe("Dead Air demo journey (rendered UI)", () => {
     const user = userEvent.setup();
     render(<App />);
 
-    // SIMULATION label is present up front.
-    expect(screen.getAllByText(/SIMULATION/i).length).toBeGreaterThan(0);
+    // The one drill notice is present up front.
+    expect(screen.getAllByText(/Fiction\. Practice drill\./).length).toBeGreaterThan(0);
 
     // Intro -> start.
     await user.click(screen.getByRole("button", { name: /start the exercise/i }));
 
-    // Default role is Dispatch; the field-only gust note is NOT visible to dispatch
-    // at sim-minute 0.
-    expect(screen.queryByText(/field sees a gust/i)).not.toBeInTheDocument();
+    // Default role is Booth; the field-only gust note is NOT visible to dispatch
+    // at minute 0.
+    expect(screen.queryByText(/a gust at the stage/i)).not.toBeInTheDocument();
 
-    // Switch to Field Lead and advance to sim-minute 1 to see the field-only event.
-    await user.click(screen.getByRole("tab", { name: /view as field lead/i }));
+    // Switch to Field Lead and advance to minute 1 to see the field-only event.
+    await user.click(screen.getByRole("tab", { name: /view as tower/i }));
     await user.click(screen.getByRole("button", { name: /advance timeline/i }));
-    expect(screen.getByText(/field sees a gust/i)).toBeInTheDocument();
+    expect(screen.getByText(/a gust at the stage/i)).toBeInTheDocument();
 
-    // Timeline steps are [0,1,2,3,5,6]. We are now at sim-minute 1.
+    // Timeline steps are [0,1,2,3,5,6]. We are now at minute 1.
     // The delayed wind note must NOT be visible to field before delivery (sim-min 5).
-    // Advance to sim-minute 2 (dispatch writes the note) — still before delivery.
+    // Advance to minute 2 (dispatch writes the note) — still before delivery.
     await user.click(screen.getByRole("button", { name: /advance timeline/i }));
-    expect(screen.queryByText(/wind note finally arrives/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/the wind note arrives/i)).not.toBeInTheDocument();
 
-    // Record the field decision now (before the note arrives) at sim-minute 2.
-    await user.click(screen.getByLabelText(/keep going but watch the banners/i));
-    expect(screen.getByText(/choice recorded at sim-minute 2/i)).toBeInTheDocument();
+    // Record the field decision now (before the note arrives) at minute 2.
+    await user.click(screen.getByLabelText(/keep going and watch the banners/i));
+    expect(screen.getByText(/choice recorded at minute 2/i)).toBeInTheDocument();
 
     // Advance 2 -> 3 (crowd grows), still before delivery.
     await user.click(screen.getByRole("button", { name: /advance timeline/i }));
-    expect(screen.queryByText(/wind note finally arrives/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/the wind note arrives/i)).not.toBeInTheDocument();
 
     // Advance 3 -> 5: the delayed note arrives for field.
     await user.click(screen.getByRole("button", { name: /advance timeline/i }));
-    expect(screen.getByText(/wind note finally arrives/i)).toBeInTheDocument();
+    expect(screen.getByText(/the wind note arrives/i)).toBeInTheDocument();
 
     // Switch to Dispatch and record its decision.
-    await user.click(screen.getByRole("tab", { name: /view as dispatch/i }));
+    await user.click(screen.getByRole("tab", { name: /view as booth/i }));
     await user.click(screen.getByLabelText(/suggest holding the acoustic set/i));
 
     // Advance to the end, then go to the debrief.
@@ -59,10 +59,10 @@ describe("Dead Air demo journey (rendered UI)", () => {
     // Debrief shows the dead-air gap (created 2, delivered 5, gap 3).
     const debriefHeading = screen.getByRole("heading", { name: /who knew what, when/i });
     expect(debriefHeading).toBeInTheDocument();
-    expect(screen.getByText(/3 sim-minutes of dead air/i)).toBeInTheDocument();
+    expect(screen.getByText(/3 minutes of dead air/i)).toBeInTheDocument();
 
     // Both decisions appear with their recorded sim-times.
-    expect(screen.getByText(/keep going but watch the banners/i)).toBeInTheDocument();
+    expect(screen.getByText(/keep going and watch the banners/i)).toBeInTheDocument();
     expect(screen.getByText(/suggest holding the acoustic set/i)).toBeInTheDocument();
 
     // Reset returns to the intro screen.
@@ -75,17 +75,17 @@ describe("Dead Air demo journey (rendered UI)", () => {
     render(<App />);
     await user.click(screen.getByRole("button", { name: /start the exercise/i }));
 
-    // Advance to sim-minute 2 as Dispatch: the created wind note is visible to dispatch.
+    // Advance to minute 2 as Dispatch: the created wind note is visible to dispatch.
     await user.click(screen.getByRole("button", { name: /advance timeline/i })); // ->1
     await user.click(screen.getByRole("button", { name: /advance timeline/i })); // ->2
     const dispatchPanel = screen.getByRole("tabpanel");
-    expect(within(dispatchPanel).getByText(/dispatch writes a wind note/i)).toBeInTheDocument();
+    expect(within(dispatchPanel).getByText(/you write a wind note/i)).toBeInTheDocument();
 
-    // Field should not see that created note at sim-minute 2.
-    await user.click(screen.getByRole("tab", { name: /view as field lead/i }));
+    // Field should not see that created note at minute 2.
+    await user.click(screen.getByRole("tab", { name: /view as tower/i }));
     const fieldPanel = screen.getByRole("tabpanel");
     expect(
-      within(fieldPanel).queryByText(/dispatch writes a wind note/i),
+      within(fieldPanel).queryByText(/you write a wind note/i),
     ).not.toBeInTheDocument();
   });
 });

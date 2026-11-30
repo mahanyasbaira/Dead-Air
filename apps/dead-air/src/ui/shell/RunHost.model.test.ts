@@ -47,7 +47,7 @@ describe("replay adapter", () => {
     const ledger = toLedger(s, log, state);
     expect(ledger.events.some((e) => e.kind === "arrival" && e.simTime === 5)).toBe(true);
     expect(ledger.events.some((e) => e.kind === "sent")).toBe(false);
-    expect(ledger.events.some((e) => e.kind === "learned" && e.participant === "field" && e.factId === "Field sees a gust")).toBe(true);
+    expect(ledger.events.some((e) => e.kind === "learned" && e.participant === "field" && e.factId === "A gust at the stage")).toBe(true);
     const scenario = toReplayScenario(s, state);
     expect(scenario.events.filter((e) => e.type === "decision")).toHaveLength(1);
     expect(s.events.some((e) => e.type === "decision")).toBe(false);

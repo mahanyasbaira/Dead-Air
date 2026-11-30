@@ -33,16 +33,16 @@ describe("Dead Air core journey by keyboard only", () => {
     };
 
     // Role tab, activated with Space.
-    await reachable(/view as field lead/i, "tab");
+    await reachable(/view as tower/i, "tab");
     await user.keyboard(" ");
-    expect(screen.getByRole("tab", { name: /view as field lead/i })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: /view as tower/i })).toHaveAttribute(
       "aria-selected",
       "true",
     );
 
     // Record a choice with Space on a radio.
     // A radio group takes one Tab stop; arrow keys move within it (native behaviour).
-    const radio = screen.getByRole("radio", { name: /keep going but watch the banners/i });
+    const radio = screen.getByRole("radio", { name: /keep going and watch the banners/i });
     for (let i = 0; i < 12 && document.activeElement?.getAttribute("type") !== "radio"; i++) {
       await user.tab();
     }
@@ -53,7 +53,7 @@ describe("Dead Air core journey by keyboard only", () => {
     expect(radio).toHaveFocus();
     await user.keyboard(" ");
     expect(radio).toBeChecked();
-    expect(screen.getByText(/choice recorded at sim-minute 0/i)).toBeInTheDocument();
+    expect(screen.getByText(/choice recorded at minute 0/i)).toBeInTheDocument();
 
     // Advance with Enter until the end, then open the debrief.
     for (let i = 0; i < 10; i++) {
@@ -78,7 +78,7 @@ describe("Dead Air core journey by keyboard only", () => {
     await user.click(screen.getByRole("button", { name: /start the exercise/i }));
     await user.click(screen.getByRole("button", { name: /advance timeline/i }));
     await user.click(screen.getByLabelText(/suggest holding the acoustic set/i));
-    expect(screen.getByText(/choice recorded at sim-minute 1/i)).toBeInTheDocument();
+    expect(screen.getByText(/choice recorded at minute 1/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /reset demo/i }));
     await user.click(screen.getByRole("button", { name: /start the exercise/i }));

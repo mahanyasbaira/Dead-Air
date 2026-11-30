@@ -130,7 +130,7 @@ function setup(extra: Partial<RunHostProps> = {}, strict = false) {
   return { fakes, storage, bars, synth, user, ...view };
 }
 
-async function toConsole(user: ReturnType<typeof userEvent.setup>, role = /Dispatch/) {
+async function toConsole(user: ReturnType<typeof userEvent.setup>, role = /Booth/) {
   await user.click(screen.getByRole("button", { name: "Solo" }));
   await user.click(screen.getByRole("button", { name: role }));
 }
@@ -146,13 +146,13 @@ describe("RunHost flow", () => {
     const { user } = setup();
     await toConsole(user);
     expect(screen.getByRole("heading", { name: "What you know" })).toBeVisible();
-    expect(screen.getByText(/Drill begins/)).toBeVisible();
-    expect(screen.getByText(/what do you note in the pretend log/i)).toBeVisible();
+    expect(screen.getByText(/The drill begins/)).toBeVisible();
+    expect(screen.getByText(/what do you write in the log/i)).toBeVisible();
   });
 
   it("puts the second role at the Tower", async () => {
     const { user } = setup();
-    await toConsole(user, /Field Lead/);
+    await toConsole(user, /Tower/);
     expect(screen.getByRole("heading", { name: "Tower" })).toBeVisible();
   });
 });
@@ -177,7 +177,7 @@ describe("RunHost events", () => {
     fakes[0].emit({ kind: "garbled", simTime: 1, sender: "field", recipient: "dispatch" });
     fakes[0].emit({ kind: "collision", simTime: 2, sender: "field", recipient: "dispatch" });
     expect(screen.getByText("A message arrived but could not be read.")).toBeVisible();
-    expect(screen.getByText("Collision: both messages were lost.")).toBeVisible();
+    expect(screen.getByText("Collision. Both messages were lost.")).toBeVisible();
   });
 
   it("ignores a repeated scripted outcome in Solo and keeps repeats on a real line", async () => {
@@ -189,7 +189,7 @@ describe("RunHost events", () => {
     cleanup();
     const tabs = setup({ createLoopback: () => makeFakeInto(tabsFakes) });
     await tabs.user.click(screen.getByRole("button", { name: "Two tabs" }));
-    await tabs.user.click(screen.getByRole("button", { name: /Dispatch/ }));
+    await tabs.user.click(screen.getByRole("button", { name: /Booth/ }));
     tabsFakes[0].emit(received("Hi"));
     tabsFakes[0].emit(received("Hi"));
     expect(wireLog(tabs.storage).filter((e) => e.kind === "wire")).toHaveLength(2);
@@ -208,12 +208,12 @@ describe("RunHost carrier", () => {
     const sched = manualScheduler();
     const { user } = setup({ createScripted: undefined, schedule: sched.schedule });
     await toConsole(user);
-    expect(screen.getByText("Carrier idle.")).toBeVisible();
+    expect(screen.getByText("Line: quiet")).toBeVisible();
     await user.type(screen.getByRole("textbox", { name: "Message" }), "Wind rising");
     await user.click(screen.getByRole("button", { name: "Send" }));
-    expect(screen.getByText("Carrier sending.")).toBeVisible();
+    expect(screen.getByText("Line: sending")).toBeVisible();
     sched.fire();
-    expect(screen.getByText("Carrier idle.")).toBeVisible();
+    expect(screen.getByText("Line: quiet")).toBeVisible();
   });
 
   it("sends exactly once through the transport", async () => {
@@ -254,6 +254,7 @@ describe("RunHost cleanup", () => {
     await toConsole(user);
     fakes[0].emit(received("Old news"));
     await user.click(screen.getByRole("button", { name: "See the replay" }));
+    await user.click(screen.getByRole("button", { name: "End the drill" }));
     await user.click(screen.getByRole("button", { name: "Run again" }));
     expect(fakes[0].closes).toBe(1);
     expect(fakes[0].active()).toBe(0);
@@ -353,9 +354,9 @@ describe("RunHost restore", () => {
       mediaDevices: { getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [{ stop() {} }] }) },
       isSecureContext: true,
     });
-    expect(screen.getByText(/Choose Two devices by sound to continue it/)).toBeVisible();
+    expect(screen.getByText(/Choose Two devices to continue it/)).toBeVisible();
     expect(storage.setItem).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "Two devices by sound" }));
+    await user.click(screen.getByRole("button", { name: "Two devices (experimental)" }));
     expect(await screen.findByText("Over the air")).toBeVisible();
   });
 
@@ -387,13 +388,14 @@ describe("RunHost decisions, replay and sound", () => {
     await toConsole(user);
     fakes[0].emit(received("Wind note", 6));
     expect(screen.getByText("The drill has reached its last beat.")).toBeVisible();
+    // At the last beat there is nothing to confirm.
     await user.click(screen.getByRole("button", { name: "See the replay" }));
     expect(screen.getByRole("heading", { name: "The drill is over" })).toBeVisible();
     const list = screen.getByRole("group", { name: /^Replay: / });
     const rows = within(list).getAllByRole("group");
     expect(rows.map((r) => r.getAttribute("aria-label"))).toEqual([
-      expect.stringContaining("Dispatch (fictional)"),
-      expect.stringContaining("Field Lead (fictional)"),
+      expect.stringContaining("Booth"),
+      expect.stringContaining("Tower"),
     ]);
     expect(screen.queryByText(/score/i)).toBeNull();
   });
@@ -420,7 +422,7 @@ describe("RunHost decisions, replay and sound", () => {
     };
     await tabTo("Solo");
     await user.keyboard("{Enter}");
-    await tabTo(/Dispatch/);
+    await tabTo(/Booth/);
     await user.keyboard("{Enter}");
     await user.keyboard("1");
     expect(screen.getByText(/You chose: Suggest holding/)).toBeVisible();
@@ -436,6 +438,7 @@ describe("RunHost sound lifetime", () => {
     const { user, synth, unmount } = setup();
     await toConsole(user);
     await user.click(screen.getByRole("button", { name: "See the replay" }));
+    await user.click(screen.getByRole("button", { name: "End the drill" }));
     await user.click(screen.getByRole("button", { name: "Run again" }));
     await act(async () => {});
     expect(synth.closes).toBe(0);
@@ -460,12 +463,13 @@ describe("RunHost link status", () => {
     const fakes: Fake[] = [];
     const { user } = setup({ createLoopback: () => makeFakeInto(fakes) });
     await user.click(screen.getByRole("button", { name: "Two tabs" }));
-    await user.click(screen.getByRole("button", { name: /Dispatch/ }));
+    await user.click(screen.getByRole("button", { name: /Booth/ }));
     fakes[0].status({ kind: "ended", reason: "closed" });
     expect(screen.getByText("The link to the other tab closed.")).toBeVisible();
     await user.click(screen.getByRole("button", { name: /Suggest holding/ }));
     expect(screen.getByText(/You chose: Suggest holding/)).toBeVisible();
     await user.click(screen.getByRole("button", { name: "See the replay" }));
+    await user.click(screen.getByRole("button", { name: "End the drill" }));
     expect(screen.getByRole("heading", { name: /The drill/ })).toBeVisible();
   });
 
@@ -476,8 +480,8 @@ describe("RunHost link status", () => {
       mediaDevices: { getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [{ stop() {} }] }) },
       isSecureContext: true,
     });
-    await user.click(screen.getByRole("button", { name: "Two devices by sound" }));
-    await user.click(await screen.findByRole("button", { name: /Dispatch/ }));
+    await user.click(screen.getByRole("button", { name: "Two devices (experimental)" }));
+    await user.click(await screen.findByRole("button", { name: /Booth/ }));
     acoustic.status({ kind: "ended", reason: "microphone-ended" });
     expect(screen.getByText("The microphone stopped, so nothing more can be heard.")).toBeVisible();
     expect(screen.getByRole("button", { name: "See the replay" })).toBeEnabled();
@@ -495,7 +499,7 @@ describe("RunHost link status", () => {
 describe("RunHost send records", () => {
   it("logs the Solo partner's scheduled send when the role is chosen", async () => {
     const { user, storage } = setup();
-    await toConsole(user, /Field Lead/);
+    await toConsole(user, /Tower/);
     const sends = wireLog(storage).flatMap((e) => (e.kind === "send" ? [e.send] : []));
     expect(sends).toEqual([
       expect.objectContaining({ id: "dispatch-s0", sender: "dispatch", recipient: "field", sendTime: 2 }),
@@ -539,6 +543,7 @@ describe("RunHost replay screen", () => {
     await user.click(screen.getByRole("button", { name: "Send" }));
     fakes[0].emit(received("Back", 3));
     await user.click(screen.getByRole("button", { name: "See the replay" }));
+    await user.click(screen.getByRole("button", { name: "End the drill" }));
     expect(screen.getByRole("heading", { name: /The drill/ })).toBeVisible();
     expect(error).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();

@@ -59,6 +59,14 @@ export function appendSend(log: ConsoleLog, send: SendRecord): ConsoleLogEntry[]
   return [...log, { kind: "send", send }];
 }
 
+/**
+ * Append "Next minute" (consoles 4.8): move the drill to `simTime`. Applied as
+ * the kit's `jumpTo`, so it never moves the cursor backwards.
+ */
+export function appendAdvance(log: ConsoleLog, simTime: number): ConsoleLogEntry[] {
+  return [...log, { kind: "advance", simTime }];
+}
+
 /** Sim-time at which a decision recorded at `recordedAt` locks, or Infinity. */
 export function lockTime(scenario: Scenario, recordedAt: number): number {
   const next = timelineSteps(scenario).find((t) => t > recordedAt);
@@ -78,8 +86,8 @@ export function decisionFor(state: SimState, role: RoleId): RecordedDecision | u
 /** Apply one entry to a state. Shared by replay and incremental use. */
 export function applyEntry(state: SimState, entry: ConsoleLogEntry): SimState {
   if (entry.kind === "send") return state;
-  if (entry.kind === "wire") {
-    const t = entry.event.simTime;
+  if (entry.kind === "wire" || entry.kind === "advance") {
+    const t = entry.kind === "wire" ? entry.event.simTime : entry.simTime;
     return t > state.cursorSimTime ? reduce(state, { type: "jumpTo", simTime: t }) : state;
   }
   const existing = decisionFor(state, entry.decision.role);

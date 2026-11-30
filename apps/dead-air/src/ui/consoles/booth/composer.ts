@@ -61,3 +61,17 @@ export function buildPayload(text: string): Uint8Array {
   }
   return all.slice(0, end);
 }
+
+const characters = (n: number): string => `${n} ${n === 1 ? "character" : "characters"}`;
+
+/**
+ * What the composer says about room left (consoles 3.2, design Property 10).
+ * The limit is 64 bytes; for plain text one character is one byte, so the
+ * count is given as "about N characters".
+ */
+export function charactersLeftText(text: string): string {
+  const used = utf8Length(text);
+  return used > MAX_PAYLOAD
+    ? `Too long by ${characters(used - MAX_PAYLOAD)}.`
+    : `About ${characters(MAX_PAYLOAD - used)} left.`;
+}

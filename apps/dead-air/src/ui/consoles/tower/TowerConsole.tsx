@@ -7,9 +7,10 @@
  * filters them). Messages go out through `onSend`; sounds go out through
  * `onCue`. The Tower creates no audio and holds no transport.
  */
-import { useId, useMemo, useState, type KeyboardEvent } from "react";
+import { useId, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { Sound } from "../../fx/audio";
-import { buildPayload, composerBudget } from "../booth/composer";
+import { buildPayload, charactersLeftText, composerBudget } from "../booth/composer";
+import { PLACEHOLDER } from "../booth/ComposerForm";
 import { toPrintLine } from "../booth/garbled";
 import type { TransportEvent } from "../../shell/types";
 import { foldHistory } from "./history";
@@ -26,21 +27,23 @@ export const DEFAULT_CODES: readonly CannedCode[] = [
   { id: "decide", label: "Need a decision", text: "Need a decision." },
 ];
 
-const over = (n: number): string => `${n} ${n === 1 ? "byte" : "bytes"}`;
 
 export interface TowerConsoleProps {
   readonly events: readonly TransportEvent[];
   readonly onSend: (text: string, payload: Uint8Array) => void;
   readonly onCue?: (sound: Sound) => void;
   readonly codes?: readonly CannedCode[];
+  /** Name shown for a sender id ("Booth"). Defaults to the id. */
+  readonly nameOf?: (id: string) => string;
+  /** The level strip (consoles 3.7), shown under the title. */
+  readonly strip?: ReactNode;
 }
 
-export function TowerConsole({ events, onSend, onCue, codes = DEFAULT_CODES }: TowerConsoleProps) {
+export function TowerConsole({ events, onSend, onCue, codes = DEFAULT_CODES, nameOf = (id) => id, strip }: TowerConsoleProps) {
   const ids = useId();
   const [selected, setSelected] = useState(0);
   const [text, setText] = useState("");
   const [blocked, setBlocked] = useState<string | null>(null);
-  const [sent, setSent] = useState<string | null>(null);
   const [acknowledged, setAcknowledged] = useState(events.length);
 
   const outcomes = useMemo<Outcome[]>(
@@ -48,10 +51,10 @@ export function TowerConsole({ events, onSend, onCue, codes = DEFAULT_CODES }: T
       events.map((e, id) => ({
         id,
         kind: e.kind,
-        sender: e.sender,
+        sender: nameOf(e.sender),
         ...(e.payload ? { payload: e.payload } : {}),
       })),
-    [events],
+    [events, nameOf],
   );
 
   const history = useMemo<HistoryItem[]>(
@@ -82,13 +85,11 @@ export function TowerConsole({ events, onSend, onCue, codes = DEFAULT_CODES }: T
     const free = text.trim();
     if (free !== "") {
       if (budget.overLimit) {
-        setSent(null);
-        setBlocked(`Not sent: ${over(budget.usedBytes - 64)} over the 64-byte limit. Shorten the text.`);
+        setBlocked("Not sent. Shorten the text.");
         return;
       }
       setBlocked(null);
       onSend(free, buildPayload(free));
-      setSent(`Sent: ${free}`);
       setText("");
       return;
     }
@@ -96,7 +97,6 @@ export function TowerConsole({ events, onSend, onCue, codes = DEFAULT_CODES }: T
     if (!code) return;
     setBlocked(null);
     onSend(code.text, buildPayload(code.text));
-    setSent(`Sent: ${code.label}`);
   }
 
   function onListKey(e: KeyboardEvent) {
@@ -115,6 +115,7 @@ export function TowerConsole({ events, onSend, onCue, codes = DEFAULT_CODES }: T
   return (
     <section className="tower" aria-labelledby={`${ids}-title`}>
       <h2 id={`${ids}-title`} className="tower-title">Tower</h2>
+      {strip}
       <InboundAlert outcomes={outcomes} acknowledged={acknowledged} onCue={onCue} />
       <div onFocus={ack}>
         <PagerDisplay history={history} />
@@ -152,6 +153,7 @@ export function TowerConsole({ events, onSend, onCue, codes = DEFAULT_CODES }: T
           type="text"
           value={text}
           autoComplete="off"
+          placeholder={PLACEHOLDER}
           onChange={(e) => {
             setText(e.target.value);
             setBlocked(null);
@@ -164,14 +166,10 @@ export function TowerConsole({ events, onSend, onCue, codes = DEFAULT_CODES }: T
           }}
         />
         <p className="tower-meta">
-          {budget.overLimit
-            ? `${over(budget.usedBytes - 64)} over the limit.`
-            : `${budget.remainingBytes} bytes left.`}{" "}
-          Airtime {budget.estimatedAirtime.toFixed(1)} s. Send transmits the free text, or the
-          selected code when the text is empty.
+          {charactersLeftText(text)} Send transmits the free text, or the selected code when
+          the text is empty.
         </p>
         {blocked ? <p className="tower-lost tower-block">{blocked}</p> : null}
-        {sent ? <p className="tower-meta">{sent}</p> : null}
       </section>
     </section>
   );

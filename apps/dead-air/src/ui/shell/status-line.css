@@ -8,8 +8,14 @@
 .status-line-item {
   margin: 0;
 }
+/* Older lines: read by a screen reader once, not shown (consoles 6.4). */
 .status-line-old {
-  color: var(--grey-1, #6b6861);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .status-line-loss {
   color: var(--loss, #9a3b26);

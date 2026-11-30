@@ -1,0 +1,11 @@
+/* Level strip (consoles 3.7): one 1 px ink line, 16 px row kept when hidden. */
+.level-strip {
+  height: 16px;
+  max-width: 320px;
+  margin: 8px 0;
+  color: var(--ink, #1a1916);
+}
+.level-strip svg {
+  display: block;
+  overflow: visible;
+}

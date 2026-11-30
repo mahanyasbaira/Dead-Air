@@ -21,8 +21,8 @@ export function Debrief({ debrief, scenario }: DebriefProps) {
           <thead>
             <tr>
               <th scope="col">Message</th>
-              <th scope="col">Created (sim-min)</th>
-              <th scope="col">Delivered (sim-min)</th>
+              <th scope="col">Created (minute)</th>
+              <th scope="col">Delivered (minute)</th>
               <th scope="col">Gap</th>
             </tr>
           </thead>
@@ -36,7 +36,7 @@ export function Debrief({ debrief, scenario }: DebriefProps) {
                   {m.gapSimTime === null ? (
                     "—"
                   ) : (
-                    <span className="deadair">{m.gapSimTime} sim-minutes of dead air</span>
+                    <span className="deadair">{m.gapSimTime} minutes of dead air</span>
                   )}
                 </td>
               </tr>
@@ -55,7 +55,7 @@ export function Debrief({ debrief, scenario }: DebriefProps) {
               <tr>
                 <th scope="col">Role</th>
                 <th scope="col">Choice</th>
-                <th scope="col">Recorded at (sim-min)</th>
+                <th scope="col">Recorded at (minute)</th>
               </tr>
             </thead>
             <tbody>
@@ -70,7 +70,7 @@ export function Debrief({ debrief, scenario }: DebriefProps) {
           </table>
         )}
         <p className="muted">
-          Compare each decision's sim-minute against when the delayed message was
+          Compare each decision's minute against when the delayed message was
           delivered above. A choice recorded before delivery was made without that note.
         </p>
       </div>
@@ -80,7 +80,7 @@ export function Debrief({ debrief, scenario }: DebriefProps) {
         <ol aria-label="Full ordered timeline">
           {debrief.orderedEvents.map((e) => (
             <li key={e.id} className="event">
-              <span className="time">sim-minute {e.simTime}</span>{" "}
+              <span className="time">minute {e.simTime}</span>{" "}
               <strong>{e.title}</strong>
               <div className="muted">
                 Audience: {e.audience === "all" ? "everyone" : roleName(scenario, e.audience)}
@@ -92,16 +92,12 @@ export function Debrief({ debrief, scenario }: DebriefProps) {
       </div>
 
       <div className="panel">
-        <h3>Discussion prompts (facilitator)</h3>
+        <h3>To talk about</h3>
         <ul>
           {debrief.discussionPrompts.map((p, i) => (
             <li key={i}>{p}</li>
           ))}
         </ul>
-        <p className="muted">
-          These are conversation starters for a fictional exercise. They are not
-          real-world safety guidance.
-        </p>
       </div>
     </div>
   );

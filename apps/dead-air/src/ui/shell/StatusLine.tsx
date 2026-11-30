@@ -3,15 +3,17 @@
  * (strings from `statusText`, taken as they are) and of every lamp state
  * (`carrierText`).
  *
- * How messages are shown: a short visible history, the newest `HISTORY` lines.
+ * How messages are shown: one visible line, the newest, inside the console
+ * rather than at the foot of the page (consoles 6.4). The newest `HISTORY`
+ * lines are kept in the region; the older ones are visually hidden.
  * The region uses aria-atomic="false" and aria-relevant="additions", so a screen
  * reader announces only a line that was just added, never the whole list again.
  * Each line carries a caller-supplied `key` (an injected counter, not a clock),
  * so a repeated text such as two "Chirp: message received." in a row is a new
  * node and is announced again, and several lines added in one update are queued
  * rather than the earlier ones being overwritten. A latest-only display would
- * lose the earlier line when two updates land together. Older lines stay on the
- * page as plain text for sighted readers; they are never re-announced.
+ * lose the earlier line when two updates land together. Older lines stay in
+ * the region, visually hidden; they are never re-announced.
  */
 import type { CarrierState } from "./types";
 import "./status-line.css";
@@ -28,13 +30,18 @@ export interface StatusLineProps {
   readonly messages: readonly StatusMessage[];
 }
 
+/**
+ * Lines kept in the region. Only the newest is shown (consoles 6.4); the older
+ * ones stay in the DOM, visually hidden, so two lines added in one update are
+ * both announced.
+ */
 export const HISTORY = 3;
 
 const CARRIER_TEXT: Readonly<Record<CarrierState, string>> = {
-  IDLE: "Carrier idle.",
-  SENDING: "Carrier sending.",
-  RECEIVING: "Carrier receiving.",
-  COLLISION: "Collision: both messages lost.",
+  IDLE: "Line: quiet",
+  SENDING: "Line: sending",
+  RECEIVING: "Line: receiving",
+  COLLISION: "Line: collision. Both messages were lost.",
 };
 
 /** The text twin of a carrier lamp state. */

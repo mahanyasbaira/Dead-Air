@@ -99,3 +99,78 @@
     transform: none;
   }
 }
+
+/* Batch 5. The one primary action on a screen: filled ink. */
+.run-btn {
+  min-height: 44px;
+}
+.run-primary {
+  background: var(--ink, #1a1916);
+  color: var(--paper, #f5f2ea);
+}
+.run-primary:hover {
+  background: var(--ink, #1a1916);
+  color: var(--paper, #f5f2ea);
+  text-decoration: underline;
+}
+.run-loss {
+  color: var(--loss, #9a3b26);
+}
+.run-hint {
+  align-self: center;
+  font-size: 13px;
+  color: var(--grey-1, #6b6861);
+}
+.run-notice .run-btn {
+  margin-left: 8px;
+}
+/* Sent list: time, your words, what became of it. */
+.run-sent-row {
+  grid-template-columns: 96px 1fr auto;
+}
+.run-sent-text {
+  font-family: var(--mono, "IBM Plex Mono", ui-monospace, monospace);
+  overflow-wrap: anywhere;
+}
+.run-sent-state {
+  font-size: 13px;
+  color: var(--grey-1, #6b6861);
+}
+.run-sent-state.run-loss {
+  color: var(--loss, #9a3b26);
+}
+.run-confirm {
+  margin: 16px 0 0;
+  border-top: 1px solid var(--ink, #1a1916);
+  padding-top: 16px;
+}
+.run-confirm .run-h:focus-visible {
+  outline: 2px solid var(--ink, #1a1916);
+  outline-offset: 2px;
+}
+/* Hear it: the line state and the bytes as they decode. */
+.hear-line,
+.hear-bytes {
+  font-family: var(--mono, "IBM Plex Mono", ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+}
+.hear-bytes {
+  font-size: 24px;
+  line-height: 32px;
+  min-height: 32px;
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.hear-wait {
+  font-size: 15px;
+  color: var(--grey-1, #6b6861);
+}
+.hear-result {
+  min-height: 24px;
+}
+@media (max-width: 640px) {
+  .run-sent-row {
+    grid-template-columns: 1fr;
+    row-gap: 0;
+  }
+}

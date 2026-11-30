@@ -8,28 +8,36 @@
 .decision-prompt {
   margin: 0 0 16px;
 }
+/* Choice buttons (consoles 4.10): the same metrics as Night Desk's action list,
+   written from this app's tokens. One bordered control per option, 8 px apart,
+   the key in a 24 px mono column, then the label. The border separates the
+   options, so the rows carry no hairline of their own. */
 .decision-options {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--grey-3, #ddd9cf);
 }
 .decision-options li {
-  border-bottom: 1px solid var(--grey-3, #ddd9cf);
+  padding: 0 0 8px;
 }
 .decision-option {
-  display: flex;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 8px;
   align-items: baseline;
   width: 100%;
-  padding: 8px 0;
-  border: 0;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--ink, #1a1916);
   border-radius: 2px;
-  background: none;
+  background: var(--paper, #f5f2ea);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+.decision-option:active:not(:disabled) {
+  background: var(--grey-3, #ddd9cf);
 }
 .decision-option[aria-pressed="true"] {
   font-weight: 500;
@@ -42,6 +50,7 @@
   transform: translateY(1px);
 }
 .decision-option:disabled {
+  border-color: var(--grey-2, #a9a59b);
   cursor: default;
   color: var(--grey-1, #6b6861);
 }
@@ -64,7 +73,7 @@
   font-size: 13px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .decision-option {
-    transition: none;
+  .decision-option:active:not(:disabled) {
+    transform: none;
   }
 }

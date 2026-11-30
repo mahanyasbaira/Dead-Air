@@ -5,7 +5,7 @@
 .booth {
   max-width: 62ch;
   margin: 0;
-  padding: 24px;
+  padding: 24px 0;
   color: var(--ink, #1a1916);
   font: 400 15px/24px var(--sans, "IBM Plex Sans", system-ui, sans-serif);
 }
@@ -30,6 +30,10 @@
 .booth-meta {
   font-size: 13px;
   line-height: 24px;
+  color: var(--grey-1, #6b6861);
+}
+.booth-unchecked {
+  /* Text that has passed no checksum yet (consoles 3.6): grey, never ink. */
   color: var(--grey-1, #6b6861);
 }
 .booth-loss {
@@ -67,6 +71,10 @@
   background: transparent;
   color: inherit;
   font: 400 15px/24px var(--mono, "IBM Plex Mono", ui-monospace, monospace);
+}
+.booth-input::placeholder {
+  color: var(--grey-1, #6b6861);
+  opacity: 1;
 }
 .booth-send {
   margin-top: 8px;

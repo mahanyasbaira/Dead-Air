@@ -50,6 +50,12 @@ export interface SendRecord {
    * airtime was not measured leaves it out. Never written as 0 for "unknown".
    */
   airtime?: number;
+  /**
+   * The words the player typed, for the Sent list (consoles 4.6). Optional and
+   * additive like `airtime`: older saves have none, and the Solo partner's
+   * scheduled sends leave it out.
+   */
+  text?: string;
 }
 
 /**
@@ -61,7 +67,9 @@ export interface SendRecord {
 export type ConsoleLogEntry =
   | { kind: "wire"; event: TransportEvent }
   | { kind: "decision"; decision: RecordedDecision }
-  | { kind: "send"; send: SendRecord };
+  | { kind: "send"; send: SendRecord }
+  /** "Next minute" (consoles 4.8): the player moved time on to `simTime`. */
+  | { kind: "advance"; simTime: number };
 
 /** A run as written to local storage (Req 6.1). */
 export interface PersistedRun {

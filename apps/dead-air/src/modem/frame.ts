@@ -107,6 +107,29 @@ export function frame(payload: Uint8Array): Uint8Array {
   return out;
 }
 
+/** What {@link parsePartial} reads from the start of a frame still arriving. */
+export interface PartialFrame {
+  /** Payload bytes read so far, at most `expected`. */
+  bytes: Uint8Array;
+  /** The payload length the frame's length byte declares. */
+  expected: number;
+}
+
+/**
+ * Read the payload so far from the start of a frame that may still be arriving
+ * (consoles 3.6). Returns `null` until preamble, sync word and a length byte of
+ * at most {@link MAX_PAYLOAD} have been read. The CRC is not checked: this is a
+ * display aid, and only {@link parse} decides whether a frame is intact.
+ */
+export function parsePartial(bytes: Uint8Array): PartialFrame | null {
+  if (bytes.length < PAYLOAD_OFFSET) return null;
+  if (!regionEquals(bytes, 0, PREAMBLE) || !regionEquals(bytes, SYNC_OFFSET, SYNC_WORD)) return null;
+  const expected = bytes[LENGTH_OFFSET];
+  if (expected > MAX_PAYLOAD) return null;
+  const end = Math.min(bytes.length, PAYLOAD_OFFSET + expected);
+  return { bytes: bytes.slice(PAYLOAD_OFFSET, end), expected };
+}
+
 /** Compare two byte regions for exact equality. */
 function regionEquals(bytes: Uint8Array, offset: number, expected: Uint8Array): boolean {
   for (let i = 0; i < expected.length; i++) {

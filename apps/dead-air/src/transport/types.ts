@@ -93,6 +93,34 @@ export interface TransportStatus {
 export type TransportStatusListener = (status: TransportStatus) => void;
 
 /**
+ * One level reading for the level strip (consoles 3.7, 3.8).
+ * - `measured: true`: the RMS of one analysis window of microphone audio, in
+ *   dBFS, floored at -120. Only the acoustic transport reports these.
+ * - `measured: false`: a simulated line has no level, only a carrier that is on
+ *   or off. No number is attached, so none can be drawn as if it were measured.
+ */
+export type LevelReading =
+  | { measured: true; dbfs: number }
+  | { measured: false; carrier: boolean };
+
+/** A listener invoked once per {@link LevelReading}. */
+export type LevelListener = (reading: LevelReading) => void;
+
+/**
+ * The decoded prefix of a burst still in the air (consoles 3.6). `bytes` are the
+ * payload bytes read so far; `expected` is the length the frame declares. A
+ * display aid only: the outcome still comes from the CRC.
+ */
+export interface PartialDecode {
+  sender: string;
+  bytes: Uint8Array;
+  expected: number;
+}
+
+/** A listener invoked once per {@link PartialDecode}. */
+export type PartialListener = (partial: PartialDecode) => void;
+
+/**
  * The one interface every link implements (requirement 4.1).
  *
  * `send` queues a frame for transmission; `on` subscribes to outcomes; `mode`
@@ -111,6 +139,11 @@ export interface Transport {
    * test doubles keep compiling; the three real transports implement it.
    */
   onStatus?(listener: TransportStatusListener): Unsubscribe;
+  /**
+   * Subscribe to level readings while the line is sending or receiving
+   * (consoles 3.7). Optional; the three real transports implement it.
+   */
+  onLevel?(listener: LevelListener): Unsubscribe;
   /** Current half-duplex mode (`idle` or `transmitting`). */
   readonly mode: TransportMode;
   /** Release any underlying resources. Safe to call more than once. */

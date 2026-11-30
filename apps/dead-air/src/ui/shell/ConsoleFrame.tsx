@@ -10,35 +10,45 @@
  * the user's preference, not an in-app control). A switch here would do nothing.
  *
  * Mute state is lifted: the owner (RunHost) holds it and passes it to the audio
- * bus. The one polite live region is the StatusLine; the frame adds no other.
+ * bus. The one polite live region is the StatusLine, shown as one line at the
+ * top of the console (consoles 6.4). The drill notice is on Entry only (1.5).
  */
-import type { ReactNode } from "react";
-import { DRILL_MARKER } from "./Entry";
+import { useEffect, useRef, type ReactNode } from "react";
 import { StatusLine, type StatusMessage } from "./StatusLine";
 import "./frame.css";
+
 export interface ConsoleFrameProps {
   /** The console. */
   readonly children: ReactNode;
-  /** Role label, for example "Booth" or "Tower". */
+  /** Screen title, for example the scenario title or "Hear it". */
   readonly title: string;
   readonly statusMessages: readonly StatusMessage[];
   readonly muted: boolean;
   readonly onToggleMute: () => void;
+  /** Move focus to the title when the frame mounts (a new screen). */
+  readonly focusTitle?: boolean;
 }
-export function ConsoleFrame({ children, title, statusMessages, muted, onToggleMute }: ConsoleFrameProps) {
+
+export function ConsoleFrame({ children, title, statusMessages, muted, onToggleMute, focusTitle }: ConsoleFrameProps) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (focusTitle) heading.current?.focus();
+  }, [focusTitle]);
   return (
     <div className="frame">
       <header className="frame-bar">
-        <p className="frame-marker">{DRILL_MARKER}</p>
+        <p className="frame-marker">Dead Air</p>
         <button type="button" className="frame-mute" aria-pressed={muted} onClick={onToggleMute}>
           Mute
         </button>
       </header>
-      <h1 className="frame-title">{title}</h1>
-      <main className="frame-console">{children}</main>
-      <footer className="frame-status">
-        <StatusLine messages={statusMessages} />
-      </footer>
+      <h1 className="frame-title" ref={heading} tabIndex={focusTitle ? -1 : undefined}>{title}</h1>
+      <main className="frame-console">
+        <div className="frame-live">
+          <StatusLine messages={statusMessages} />
+        </div>
+        {children}
+      </main>
     </div>
   );
 }

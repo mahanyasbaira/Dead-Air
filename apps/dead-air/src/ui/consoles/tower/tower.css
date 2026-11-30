@@ -163,6 +163,10 @@
   font: 400 15px/24px var(--mono, "IBM Plex Mono", ui-monospace, monospace);
 }
 .tower-key:focus-visible,
+.tower-input::placeholder {
+  color: var(--grey-1, #6b6861);
+  opacity: 1;
+}
 .tower-input:focus-visible,
 .tower-codes:focus-visible,
 .tower-hist:focus-visible {

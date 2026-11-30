@@ -10,18 +10,32 @@
  *
  * Half-duplex (requirement 2.3): while the local speaker is playing, capture is
  * switched off, any partial burst is dropped, and a burst that still arrives is
- * not decoded. After playback ends, capture resumes.
+ * not decoded. After playback ends, capture resumes. A burst that was open when
+ * the send began is reported as one `collision` from the partner (consoles 3.4),
+ * so the log records the loss and nothing half-decoded is left on screen.
+ *
+ * Level and partial decode (consoles 3.6, 3.7): while the device transmits or
+ * a burst is being captured, each measured analysis window is passed on as a
+ * `{ measured: true, dbfs }` reading, and the decoded prefix of an open burst is
+ * passed on through {@link AcousticTransport.onPartial}. Both are display aids;
+ * outcomes still come from `parse` and the CRC.
+ *
+ * `hearOwnSignal` (Hear it only, consoles 1.2) keeps capture on while the
+ * speaker plays, so one device can decode itself. The drill never sets it.
  *
  * Time comes from the injected `now()` (sim clock), never from the wall clock.
  * A tone with a bad checksum is reported as `garbled`; a burst with no usable
  * frame header is also `garbled`, since something was heard but not understood.
  */
 import { demodulate, modulate } from "../modem/fsk";
-import { frame, parse } from "../modem/frame";
+import { frame, parse, parsePartial } from "../modem/frame";
 import { HalfDuplexState, ListenerRegistry, StatusRegistry } from "./halfduplex";
 import { shapeReceiveMetadata, type ReceiveMetadata } from "./acoustic-metadata";
-import { WORKLET_NAME } from "./acoustic-capture";
+import { appendSamples, WORKLET_NAME } from "./acoustic-capture";
 import type {
+  LevelListener,
+  PartialDecode,
+  PartialListener,
   Transport,
   TransportEvent,
   TransportFrame,
@@ -52,6 +66,13 @@ export interface AudioIO {
    * `"audio-interrupted"` (kind `error`).
    */
   onStatus?(listener: (status: TransportStatus) => void): void;
+  /**
+   * Optional. One reading per analysis window: the window's level in dBFS and
+   * whether a burst was being captured in it. Reported while capture is off too.
+   */
+  onLevel?(listener: (reading: { dbfs: number; capturing: boolean }) => void): void;
+  /** Optional. The samples of the burst still open, from its start, as they grow. */
+  onBurstProgress?(listener: (soFar: Float32Array) => void): void;
   close(): void;
 }
 
@@ -63,12 +84,23 @@ export interface AcousticTransportOptions {
   now: () => number;
   /** Sim-time units per second, for converting measured airtime. Default 1. */
   simUnitsPerSecond?: number;
+  /**
+   * Keep capturing and decoding while the local speaker plays. Only the one-device
+   * "Hear it" demonstration sets this; it breaks half-duplex on purpose.
+   */
+  hearOwnSignal?: boolean;
 }
 
 export class AcousticTransport implements Transport {
   private readonly registry = new ListenerRegistry();
   private readonly statuses = new StatusRegistry();
   private readonly halfDuplex = new HalfDuplexState();
+  private readonly levels = new Set<LevelListener>();
+  private readonly partials = new Set<PartialListener>();
+  /** Payload bytes already reported for the open burst. */
+  private partialShown = 0;
+  /** The microphone has reported progress for a burst that has not finished. */
+  private burstOpen = false;
   private readonly options: AcousticTransportOptions;
   private closed = false;
   private transmitting = false;
@@ -78,6 +110,30 @@ export class AcousticTransport implements Transport {
     options.io.onStatus?.((status) => {
       if (!this.closed) this.statuses.emit(status);
     });
+    options.io.onLevel?.(({ dbfs, capturing }) => {
+      if (this.closed || !(this.transmitting || capturing)) return;
+      for (const l of [...this.levels]) l({ measured: true, dbfs });
+    });
+    options.io.onBurstProgress?.((soFar) => this.handleProgress(soFar));
+  }
+
+  /** Measured level per analysis window while transmitting or receiving (consoles 3.7). */
+  onLevel(listener: LevelListener): Unsubscribe {
+    this.levels.add(listener);
+    return () => {
+      this.levels.delete(listener);
+    };
+  }
+
+  /**
+   * The decoded prefix of a burst in progress (consoles 3.6). Reported when it
+   * adds bytes, and once for the whole burst just before its outcome.
+   */
+  onPartial(listener: PartialListener): Unsubscribe {
+    this.partials.add(listener);
+    return () => {
+      this.partials.delete(listener);
+    };
   }
 
   /** Link status from the hardware, plus `ended` (`"closed"`) on {@link close}. */
@@ -106,11 +162,22 @@ export class AcousticTransport implements Transport {
     const airtime = (samples.length / io.sampleRate) * simUnitsPerSecond;
     this.transmitting = true;
     this.halfDuplex.beginTransmit(frameToSend.sendTime, airtime);
-    io.setListening(false);
+    const hearOwn = this.options.hearOwnSignal === true;
+    if (!hearOwn) {
+      const dropped = this.burstOpen;
+      io.setListening(false);
+      this.partialShown = 0;
+      this.burstOpen = false;
+      if (dropped) {
+        // Turning capture off just dropped the partner's open burst: both are lost.
+        const { localId, remoteId, now } = this.options;
+        this.registry.emit({ kind: "collision", simTime: now(), sender: remoteId, recipient: localId });
+      }
+    }
     const done = (): void => {
       this.transmitting = false;
       this.halfDuplex.endTransmit();
-      if (!this.closed) io.setListening(true);
+      if (!this.closed && !hearOwn) io.setListening(true);
     };
     return io.play(samples).then(done, (err: unknown) => {
       done();
@@ -118,11 +185,35 @@ export class AcousticTransport implements Transport {
     });
   }
 
+  private blocked(): boolean {
+    // Half-duplex, requirement 2.3, unless this is the Hear it self-test.
+    return this.closed || (this.transmitting && this.options.hearOwnSignal !== true);
+  }
+
+  private emitPartial(partial: PartialDecode): void {
+    for (const l of [...this.partials]) l(partial);
+  }
+
+  private handleProgress(soFar: Float32Array): void {
+    if (this.blocked()) return;
+    if (soFar.length > 0) this.burstOpen = true;
+    if (this.partials.size === 0) return;
+    const read = parsePartial(demodulate(soFar, this.options.io.sampleRate));
+    if (!read || read.bytes.length <= this.partialShown) return;
+    this.partialShown = read.bytes.length;
+    this.emitPartial({ sender: this.options.remoteId, bytes: read.bytes, expected: read.expected });
+  }
+
   private handleBurst(samples: Float32Array): void {
-    if (this.closed || this.transmitting) return; // half-duplex, requirement 2.3
+    if (this.blocked()) return;
     const { io, localId, remoteId, now } = this.options;
     const meta = shapeReceiveMetadata(samples, io.sampleRate);
-    const parsed = parse(demodulate(samples, io.sampleRate));
+    const frameBytes = demodulate(samples, io.sampleRate);
+    this.partialShown = 0;
+    this.burstOpen = false;
+    const read = parsePartial(frameBytes);
+    if (read) this.emitPartial({ sender: remoteId, bytes: read.bytes, expected: read.expected });
+    const parsed = parse(frameBytes);
     const event: AcousticEvent = parsed.ok
       ? { kind: "received", simTime: now(), sender: remoteId, recipient: localId, payload: parsed.payload, meta }
       : { kind: "garbled", simTime: now(), sender: remoteId, recipient: localId, meta };
@@ -133,6 +224,8 @@ export class AcousticTransport implements Transport {
     if (this.closed) return;
     this.closed = true;
     this.registry.clear();
+    this.levels.clear();
+    this.partials.clear();
     this.options.io.close();
     this.statuses.emit({ kind: "ended", reason: "closed" });
     this.statuses.clear();
@@ -155,6 +248,9 @@ export async function createWebAudioIO(workletUrl: string): Promise<AudioIO> {
   const node = new AudioWorkletNode(ctx, WORKLET_NAME);
   // Keep the node pulled by the graph without sending mic audio to the speaker.
   const statusListeners: ((status: TransportStatus) => void)[] = [];
+  const levelListeners: ((reading: { dbfs: number; capturing: boolean }) => void)[] = [];
+  const progressListeners: ((soFar: Float32Array) => void)[] = [];
+  let soFar: Float32Array = new Float32Array(0);
   let closing = false;
   const report = (status: TransportStatus): void => {
     if (!closing) statusListeners.forEach((l) => l(status));
@@ -178,12 +274,23 @@ export async function createWebAudioIO(workletUrl: string): Promise<AudioIO> {
     sampleRate: ctx.sampleRate,
     async start(onBurst) {
       node.port.onmessage = (e: MessageEvent) => {
-        const data = e.data as { type?: string; samples?: Float32Array };
-        if (data.type === "burst" && data.samples) onBurst(data.samples);
+        const data = e.data as { type?: string; samples?: Float32Array; dbfs?: number; capturing?: boolean };
+        if (data.type === "burst" && data.samples) {
+          soFar = new Float32Array(0);
+          onBurst(data.samples);
+        } else if (data.type === "progress" && data.samples) {
+          soFar = appendSamples(soFar, data.samples);
+          const current = soFar;
+          progressListeners.forEach((l) => l(current));
+        } else if (data.type === "level" && typeof data.dbfs === "number") {
+          const reading = { dbfs: data.dbfs, capturing: data.capturing === true };
+          levelListeners.forEach((l) => l(reading));
+        }
       };
       await ctx.resume();
     },
     setListening(on) {
+      if (!on) soFar = new Float32Array(0);
       node.port.postMessage({ type: "listen", on });
     },
     play(samples) {
@@ -199,6 +306,12 @@ export async function createWebAudioIO(workletUrl: string): Promise<AudioIO> {
     },
     onStatus(listener) {
       statusListeners.push(listener);
+    },
+    onLevel(listener) {
+      levelListeners.push(listener);
+    },
+    onBurstProgress(listener) {
+      progressListeners.push(listener);
     },
     close() {
       closing = true;

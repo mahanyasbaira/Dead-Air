@@ -72,18 +72,19 @@ describe("CarrierLamp", () => {
 });
 
 describe("SignalIndicator in the booth", () => {
-  it("is unavailable in solo mode", () => {
+  it("shows no signal text in solo mode (consoles 3.8)", () => {
     setup();
-    expect(screen.getByText(/not measured in this mode/)).toBeInTheDocument();
+    expect(screen.queryByText(/Signal level/)).toBeNull();
   });
 });
 
 describe("Composer", () => {
   it("updates the budget as multi-byte text is typed", async () => {
     const { user } = setup();
-    expect(screen.getByText(/64 bytes left/)).toBeInTheDocument();
+    expect(screen.getByText("About 64 characters left.")).toBeInTheDocument();
     await user.type(screen.getByLabelText("Message"), "é🚀");
-    expect(screen.getByText(/58 bytes left/)).toBeInTheDocument();
+    expect(screen.getByText("About 58 characters left.")).toBeInTheDocument();
+    expect(screen.queryByText(/s on air/)).toBeNull();
   });
 
   it("blocks an over-limit message by click and by Enter, and says why", async () => {
@@ -91,7 +92,7 @@ describe("Composer", () => {
     const input = screen.getByLabelText("Message");
     await user.click(input);
     await user.paste("x".repeat(66));
-    expect(screen.getByText(/Over the limit by 2 bytes/)).toBeInTheDocument();
+    expect(screen.getByText("Too long by 2 characters.")).toBeInTheDocument();
     const button = screen.getByRole("button", { name: "Send" });
     expect(button).toBeDisabled();
     await user.click(button);
@@ -115,5 +116,23 @@ describe("Composer", () => {
     await user.type(screen.getByLabelText("Message"), "hi");
     await user.click(screen.getByRole("button", { name: "Send" }));
     expect(send).toHaveBeenCalledTimes(1);
+  });
+});
+describe("Partial decode and the strip slot (consoles 3.6, 3.7)", () => {
+  it("shows the open burst as a last entry with its count, under any earlier lines", () => {
+    setup([received("Gust")], {
+      partial: { sender: "tower", bytes: enc.encode("Win"), expected: 5 },
+      nameOf: (id) => (id === "tower" ? "Tower" : id),
+    });
+    const items = screen.getAllByRole("listitem");
+    expect(items).toHaveLength(2);
+    expect(within(items[1]).getByText("Win")).toBeInTheDocument();
+    expect(within(items[1]).getByText("3 of 5 characters")).toBeInTheDocument();
+    expect(screen.getByText(carrierText("RECEIVING"))).toBeInTheDocument();
+  });
+  it("renders the strip it is given under the line state", () => {
+    setup([], { strip: <p>strip here</p> });
+    const line = screen.getByText(carrierText("IDLE"));
+    expect(line.nextElementSibling?.textContent).toBe("strip here");
   });
 });

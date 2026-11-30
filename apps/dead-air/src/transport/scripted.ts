@@ -41,6 +41,7 @@ import {
 } from "hindsight";
 import { HalfDuplexState, ListenerRegistry, StatusRegistry } from "./halfduplex";
 import type {
+  LevelListener,
   Transport,
   TransportEvent,
   TransportFrame,
@@ -148,6 +149,8 @@ export class ScriptedTransport implements Transport {
   private readonly registry = new ListenerRegistry();
   private readonly statuses = new StatusRegistry();
   private readonly halfDuplex = new HalfDuplexState();
+  private readonly levels = new Set<LevelListener>();
+  private carrier = false;
   private readonly localSends: ChannelSend[] = [];
   private readonly options: ScriptedTransportOptions;
   private closed = false;
@@ -162,6 +165,23 @@ export class ScriptedTransport implements Transport {
 
   on(listener: TransportListener): Unsubscribe {
     return this.registry.on(listener);
+  }
+
+  /**
+   * Carrier on when a local send starts and off when it ends (consoles 3.7).
+   * A simulated line has no level, so every reading is `measured: false`.
+   */
+  onLevel(listener: LevelListener): Unsubscribe {
+    this.levels.add(listener);
+    return () => {
+      this.levels.delete(listener);
+    };
+  }
+
+  private setCarrier(on: boolean): void {
+    if (this.carrier === on) return;
+    this.carrier = on;
+    for (const l of [...this.levels]) l({ measured: false, carrier: on });
   }
 
   /**
@@ -182,6 +202,7 @@ export class ScriptedTransport implements Transport {
     if (this.closed) return;
     const airtime = frame.airtime ?? NOMINAL_AIRTIME;
     this.halfDuplex.beginTransmit(frame.sendTime, airtime);
+    this.setCarrier(true);
     this.localSends.push({
       ...(frame.id !== undefined ? { id: frame.id } : {}),
       sender: frame.sender,
@@ -208,6 +229,7 @@ export class ScriptedTransport implements Transport {
       localId: this.options.localId,
     });
     this.halfDuplex.endTransmit();
+    this.setCarrier(false);
     for (const event of events) {
       this.registry.emit(event);
     }
@@ -218,6 +240,7 @@ export class ScriptedTransport implements Transport {
     if (this.closed) return;
     this.closed = true;
     this.registry.clear();
+    this.levels.clear();
     this.statuses.emit({ kind: "ended", reason: "closed" });
     this.statuses.clear();
   }

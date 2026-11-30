@@ -77,7 +77,7 @@ describe("persist", () => {
 
 /** Make Uint8Array comparable as plain JSON. */
 function norm(e: ConsoleLogEntry): unknown {
-  if (e.kind === "decision" || e.kind === "send") return e;
+  if (e.kind !== "wire") return e;
   const { payload, ...rest } = e.event;
   return { ...e, event: payload ? { ...rest, payload: Array.from(payload) } : rest };
 }

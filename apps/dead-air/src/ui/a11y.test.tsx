@@ -82,8 +82,11 @@ async function reach(kind: Kind, to: Screen) {
   if (to === "entry") return ctx;
   await user.click(screen.getByRole("button", { name: "Solo" }));
   if (to === "roles") return ctx;
-  await user.click(screen.getByRole("button", { name: to === "tower" ? /Field Lead/ : /Dispatch/ }));
-  if (to === "end") await user.click(screen.getByRole("button", { name: "See the replay" }));
+  await user.click(screen.getByRole("button", { name: to === "tower" ? /Tower/ : /Booth/ }));
+  if (to === "end") {
+    await user.click(screen.getByRole("button", { name: "See the replay" }));
+    await user.click(screen.getByRole("button", { name: "End the drill" }));
+  }
   return ctx;
 }
 
@@ -166,10 +169,14 @@ describe("the replay by keyboard alone", () => {
     // Make a decision first so the record has a time range to move through.
     const { user } = await reach("fake", "booth");
     await user.keyboard("1");
+    // One message that never arrives, so a clear line would have changed something
+    // and the replay offers it (seance-replay 3: shown only when it means something).
+    await user.type(screen.getByLabelText("Message"), "Wind up{Enter}");
     await user.click(screen.getByRole("button", { name: "See the replay" }));
+    await user.click(screen.getByRole("button", { name: "End the drill" }));
 
     const slider = screen.getByRole("slider", { name: "Moment in the record" });
-    // A run with one decision and no sends has a single moment, so the slider cannot
+    // The slider may have little room to travel in so short a run;
     // travel; the decision node is what moves the cursor here.
     const replay = screen.getByRole("group", { name: /^Replay:/ });
     const node = within(replay).getAllByRole("button")[0] as HTMLElement;
@@ -182,7 +189,7 @@ describe("the replay by keyboard alone", () => {
     expect(slider).toHaveAttribute("aria-valuetext", "End of the record");
     await tabTo(user, slider);
 
-    const clear = screen.getByRole("button", { name: "Clear line" });
+    const clear = screen.getByRole("button", { name: /^(Show a clear line|Clear line)$/ });
     await tabTo(user, clear);
     await user.keyboard("{Enter}");
     expect(clear).toHaveAttribute("aria-pressed", "true");
@@ -209,7 +216,7 @@ describe("the replay by keyboard alone", () => {
 describe("key hints and keys", () => {
   it("shows a number hint on each decision and the number key chooses it", async () => {
     const { user } = await reach("fake", "booth");
-    const options = within(screen.getByRole("region", { name: /pretend log/i })).getAllByRole("button");
+    const options = within(screen.getByRole("region", { name: /write in the log/i })).getAllByRole("button");
     expect(options.length).toBeGreaterThan(1);
     options.forEach((b, i) => expect(within(b).getByText(String(i + 1))).toBeVisible());
     await user.keyboard("2");
@@ -236,9 +243,9 @@ describe("key hints and keys", () => {
     expect(new TextDecoder().decode(fakes[0].sent[0].payload)).toBe("Say again.");
   });
 
-  it("shows that Enter sends in the Booth and Enter sends", async () => {
+  it("sends with Enter in the Booth, with no hint line for a browser default", async () => {
     const { user, fakes } = await reach("fake", "booth");
-    expect(screen.getByText("Enter sends.")).toBeVisible();
+    expect(screen.queryByText("Enter sends.")).toBeNull();
     await user.type(screen.getByRole("textbox", { name: "Message" }), "hello{Enter}");
     expect(fakes[0].sent).toHaveLength(1);
     expect(new TextDecoder().decode(fakes[0].sent[0].payload)).toBe("hello");

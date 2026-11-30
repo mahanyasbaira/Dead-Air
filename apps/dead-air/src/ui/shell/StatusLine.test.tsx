@@ -22,7 +22,7 @@ describe("StatusLine", () => {
     ];
     render(<StatusLine messages={messages} />);
     expect(screen.getByText("Chirp: message received.")).toBeTruthy();
-    expect(screen.getByText("Collision: both messages lost.")).toBeTruthy();
+    expect(screen.getByText("Line: collision. Both messages were lost.")).toBeTruthy();
   });
 
   it("updates on new props and keeps a short history", () => {
@@ -45,6 +45,23 @@ describe("StatusLine", () => {
       />,
     );
     expect(screen.getAllByText("Carrier tone on.")).toHaveLength(2);
+  });
+});
+
+describe("line words (consoles 3.1)", () => {
+  it("names each state exactly", () => {
+    expect(STATES.map(carrierText)).toEqual([
+      "Line: quiet",
+      "Line: sending",
+      "Line: receiving",
+      "Line: collision. Both messages were lost.",
+    ]);
+  });
+  it("marks every line but the newest as old, so only one line shows", () => {
+    const messages: StatusMessage[] = [1, 2, 3].map((k) => ({ key: k, text: `Line ${k}.` }));
+    render(<StatusLine messages={messages} />);
+    const items = screen.getAllByText(/^Line \d\.$/);
+    expect(items.map((el) => el.className.includes("status-line-old"))).toEqual([true, true, false]);
   });
 });
 

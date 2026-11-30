@@ -39,7 +39,7 @@ describe("main", () => {
     const encoded = encodeReplayRecord({
       version: 1,
       scenarioId: staticOnChannel9.id,
-      participants: [{ id: "dispatch", label: "Dispatch" }],
+      participants: [{ id: "dispatch", label: "Booth" }],
       events: [],
       decisions: [],
     });
@@ -91,7 +91,7 @@ describe("main", () => {
       expect(await screen.findByText(/Your saved run could not be opened/, {}, { timeout: 5000 })).toBeVisible();
       const user = userEvent.setup();
       await user.click(screen.getByRole("button", { name: "Solo" }));
-      await user.click(screen.getByRole("button", { name: /Dispatch/ }));
+      await user.click(screen.getByRole("button", { name: /Booth/ }));
       await user.click(await screen.findByRole("button", { name: "Send" }));
       expect(screen.getByText(/will not be saved while that saved run is kept/)).toBeVisible();
       expect(window.localStorage.getItem(STORAGE_KEY)).toBe(raw);

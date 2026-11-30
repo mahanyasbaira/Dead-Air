@@ -52,7 +52,7 @@ export function RoleView({
       <ol aria-label={`Events visible to ${roleInfo.name}`}>
         {visibleEvents.map((e) => (
           <li key={e.id} className={eventClass(e.type)}>
-            <span className="time">sim-minute {e.simTime}</span>
+            <span className="time">minute {e.simTime}</span>
             <span className="tag">{typeLabel[e.type]}</span>
             <div>
               <strong>{e.title}</strong>
@@ -66,7 +66,7 @@ export function RoleView({
         <legend>
           Record this role's choice{" "}
           {decision ? (
-            <span className="status-pill">Recorded at sim-minute {decision.recordedAtSimTime}</span>
+            <span className="status-pill">Recorded at minute {decision.recordedAtSimTime}</span>
           ) : (
             <span className="status-pill">Not recorded yet</span>
           )}
@@ -91,7 +91,7 @@ export function RoleView({
         })}
         <p className="muted" aria-live="polite">
           {decision
-            ? `Choice recorded at sim-minute ${decision.recordedAtSimTime} (current sim-minute ${currentSimTime}).`
+            ? `Choice recorded at minute ${decision.recordedAtSimTime} (current minute ${currentSimTime}).`
             : "No choice recorded for this role yet."}
         </p>
       </fieldset>

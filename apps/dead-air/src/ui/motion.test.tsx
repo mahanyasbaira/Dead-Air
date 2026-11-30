@@ -76,8 +76,8 @@ describe("reduced motion, RunHost", () => {
       />,
     );
     await user.click(screen.getByRole("button", { name: "Solo" }));
-    await user.click(screen.getByRole("button", { name: /Dispatch/ }));
-    expect(screen.getByText("Carrier idle.")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /Booth/ }));
+    expect(screen.getByText("Line: quiet")).toBeVisible();
     // Real timers get us through Entry; from here the clock is fake so every
     // timer the console creates is counted.
     vi.useFakeTimers();
@@ -89,13 +89,13 @@ describe("reduced motion, RunHost", () => {
       payload: new TextEncoder().encode("Wind rising"),
     });
     expect(screen.getByText("Wind rising")).toBeVisible();
-    expect(screen.getByText("Carrier receiving.")).toBeVisible();
+    expect(screen.getByText("Line: receiving")).toBeVisible();
 
     // Send: the lamp and the status line change before any timer runs.
     // fireEvent, not user-event: user-event waits on timers, which are fake here.
     fireEvent.change(screen.getByRole("textbox", { name: "Message" }), { target: { value: "Copy that" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    expect(screen.getByText("Carrier sending.")).toBeVisible();
+    expect(screen.getByText("Line: sending")).toBeVisible();
     expect(screen.getByText("Chirp: message sent.")).toBeVisible();
     expect(fake.sent).toHaveLength(1);
     expect(vi.getTimerCount()).toBeGreaterThan(baseline); // the airtime scheduler
@@ -104,7 +104,7 @@ describe("reduced motion, RunHost", () => {
     await act(async () => {
       vi.advanceTimersByTime(60_000);
     });
-    expect(screen.queryByText("Carrier sending.")).toBeNull();
+    expect(screen.queryByText("Line: sending")).toBeNull();
     expect(vi.getTimerCount()).toBe(baseline);
     await act(async () => {
       vi.advanceTimersByTime(60_000);

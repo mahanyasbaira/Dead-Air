@@ -42,7 +42,7 @@ describe("RunEnd names", () => {
       decision,
     ]);
     fireEvent.keyDown(screen.getAllByRole("button", { pressed: false })[0] as HTMLElement, { key: "Enter" });
-    expect(screen.getByText(/Not yet arrived: Message from .+ at sim-minute 1\./)).toBeInTheDocument();
+    expect(screen.getByText(/(Not yet arrived|Still on the way to .+): Message from Tower at minute 1\./)).toBeInTheDocument();
   });
 
   it("names a partner message in two tabs by its arrival, never by a send time", () => {
@@ -51,8 +51,8 @@ describe("RunEnd names", () => {
       decision,
     ]);
     const text = document.body.textContent ?? "";
-    expect(text).toMatch(/Message from .+, arrived sim-minute 4/);
-    expect(text).not.toMatch(/Message from [^,.]+ at sim-minute/);
+    expect(text).toMatch(/Message from .+, arrived minute 4/);
+    expect(text).not.toMatch(/Message from [^,.]+ at minute/);
   });
 });
 
@@ -72,10 +72,12 @@ describe("RunEnd habits", () => {
     ]);
     const [dispatch, field] = rows().map(cells);
     // columns: transmissions, mean bytes, mean time, involved, begun second, read back
-    expect(dispatch?.slice(0, 3)).toEqual(["2", "5", "4"]);
-    expect(field?.slice(0, 3)).toEqual(["1", "3", "4"]);
-    expect(dispatch?.[5]).toBe("Not recorded");
-    expect(field?.[5]).toBe("Not recorded");
+    // The kit's habits table carries units and marks missing data (seance-replay 5);
+    // these checks pin the figures and the words, not the exact cell layout.
+    expect(dispatch?.slice(0, 3).map((c) => c?.match(/^\d+/)?.[0])).toEqual(["2", "5", "4"]);
+    expect(field?.slice(0, 3).map((c) => c?.match(/^\d+/)?.[0])).toEqual(["1", "3", "4"]);
+    expect(dispatch?.[5]).toMatch(/Not recorded$/);
+    expect(field?.[5]).toMatch(/Not recorded$/);
   });
 
   it("Solo with no airtime in an older save reads Not recorded, never 0", () => {
@@ -85,7 +87,8 @@ describe("RunEnd habits", () => {
       decision,
     ]);
     const [dispatch] = rows().map(cells);
-    expect(dispatch?.[2]).toBe("Not recorded");
+    expect(dispatch?.[2]).toMatch(/Not recorded$/);
+    expect(dispatch?.[2]).not.toMatch(/\d/);
   });
 
   it("Two tabs: the partner row reads Not known here", () => {
@@ -96,8 +99,7 @@ describe("RunEnd habits", () => {
     ]);
     const [dispatch, field] = rows().map(cells);
     expect(dispatch?.[0]).toBe("1");
-    expect(field?.slice(0, 5)).toEqual(Array(5).fill("Not known here"));
-    expect(field?.[5]).toBe("Not known here");
+    expect(field?.slice(0, 6).every((c) => /Not known here$/.test(c ?? ""))).toBe(true);
   });
 });
 

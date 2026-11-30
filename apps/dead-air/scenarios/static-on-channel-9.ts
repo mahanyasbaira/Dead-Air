@@ -1,35 +1,34 @@
 import type { Scenario } from "hindsight";
 
 /**
- * "Static on Channel 9" — a fully fictional community-radio field exercise.
+ * "Static on Channel 9": a small radio crew covers an outdoor festival.
  *
- * Everything here is synthetic: invented names, an invented station, an invented
- * drill. There are NO real alerts, no real institutions, no real procedures, and
- * nothing in here is real-world emergency advice. It exists only to show how a
- * delayed message changes what each role knew when they chose.
+ * Invented from start to finish: the crew, the festival and the drill. It
+ * describes no real organisation, procedure or alert.
  *
- * The timeline is the single source of truth. The "dead air" is the gap between
- * event msg-created (simTime 2) and msg-delivered (simTime 5).
+ * The timeline is the single source of truth. The dead air is the gap between
+ * msg-created-wind (minute 2) and msg-delivered-wind (minute 5).
+ *
+ * Role ids stay `dispatch` and `field` so saved runs and share links keep
+ * working; the names on screen are Booth and Tower.
  */
 export const staticOnChannel9: Scenario = {
   id: "static-on-channel-9",
   title: "Static on Channel 9",
-  simulationNotice:
-    "SIMULATION — a fictional tabletop exercise. No real people, places, alerts, or advice.",
+  simulationNotice: "Fiction. Practice drill. It does not replace your organisation's own training.",
   summary:
-    "A small volunteer radio crew is running a pretend outdoor-festival coverage drill. " +
-    "Two roles share one timeline, but one weather note takes a while to get through.",
+    "You and a partner run a small radio crew at an outdoor festival. " +
+    "One weather note takes a while to get through.",
   roles: [
     {
       id: "dispatch",
-      name: "Dispatch (fictional)",
-      blurb:
-        "Sits at the make-believe base table and hears incoming notes first.",
+      name: "Booth",
+      blurb: "You sit at the base table. Notes reach you first.",
     },
     {
       id: "field",
-      name: "Field Lead (fictional)",
-      blurb: "Out at the pretend stage area; relies on radio to learn anything.",
+      name: "Tower",
+      blurb: "You are at the stage. You learn what Booth knows only by radio.",
     },
   ],
   events: [
@@ -38,30 +37,26 @@ export const staticOnChannel9: Scenario = {
       type: "info",
       simTime: 0,
       audience: "all",
-      title: "Drill begins",
-      body:
-        "Both roles are told the pretend festival is calm and the sky is clear. " +
-        "This is a practice exercise only.",
+      title: "The drill begins",
+      body: "The festival is calm and the sky is clear.",
     },
     {
       id: "evt-02-field-note",
       type: "info",
       simTime: 1,
       audience: "field",
-      title: "Field sees a gust",
-      body:
-        "Field Lead notices a sudden pretend gust knock over a banner. " +
-        "Only the Field Lead sees this yet.",
+      title: "A gust at the stage",
+      body: "A gust knocks a banner over beside the stage. Only you have seen it.",
     },
     {
       id: "msg-created-wind",
       type: "message_created",
       simTime: 2,
       audience: "dispatch",
-      title: "Dispatch writes a wind note",
+      title: "You write a wind note",
       body:
-        "Dispatch composes a fictional note: \"Wind picking up near the stage — " +
-        "consider pausing the acoustic set.\" It is sent over a flaky radio link.",
+        "You send Tower a note: \"Wind picking up at the stage. Consider pausing the acoustic set.\" " +
+        "The link is poor.",
       linkedTo: "msg-delivered-wind",
     },
     {
@@ -69,18 +64,16 @@ export const staticOnChannel9: Scenario = {
       type: "info",
       simTime: 3,
       audience: "all",
-      title: "Crowd grows",
-      body: "Both roles hear that more pretend attendees are arriving at the stage.",
+      title: "The crowd grows",
+      body: "More people are arriving at the stage.",
     },
     {
       id: "msg-delivered-wind",
       type: "message_delivered",
       simTime: 5,
       audience: "field",
-      title: "Wind note finally arrives",
-      body:
-        "The wind note from Dispatch reaches the Field Lead now — three sim-minutes " +
-        "after it was written. This gap is the \"dead air\".",
+      title: "The wind note arrives",
+      body: "Booth's wind note reaches you now, three minutes after it was written. That gap is the dead air.",
       linkedTo: "msg-created-wind",
     },
     {
@@ -88,35 +81,31 @@ export const staticOnChannel9: Scenario = {
       type: "debrief",
       simTime: 6,
       audience: "all",
-      title: "Exercise ends",
-      body: "The drill is over. Review who knew what, and when.",
+      title: "The drill ends",
+      body: "See who knew what, and when.",
     },
   ],
   decisionPrompts: {
     dispatch: {
-      prompt:
-        "As Dispatch, what do you note in the pretend log before the drill ends? " +
-        "(Discussion only — not real advice.)",
+      prompt: "What do you write in the log before the drill ends?",
       options: [
         { id: "d-hold", label: "Suggest holding the acoustic set" },
-        { id: "d-continue", label: "Suggest continuing as planned" },
-        { id: "d-ask", label: "Ask Field Lead for a status check" },
+        { id: "d-continue", label: "Suggest carrying on as planned" },
+        { id: "d-ask", label: "Ask Tower for a status check" },
       ],
     },
     field: {
-      prompt:
-        "As Field Lead, what do you do at the stage before the drill ends? " +
-        "(Discussion only — not real advice.)",
+      prompt: "What do you do at the stage before the drill ends?",
       options: [
         { id: "f-pause", label: "Pause the acoustic set" },
-        { id: "f-watch", label: "Keep going but watch the banners" },
-        { id: "f-radio", label: "Radio base for more information" },
+        { id: "f-watch", label: "Keep going and watch the banners" },
+        { id: "f-radio", label: "Radio Booth for more" },
       ],
     },
   },
   discussionPrompts: [
-    "When did each role first have the wind information? How big was the gap?",
-    "Did a decision get recorded before the delayed note arrived? What changed after?",
-    "What low-tech habit might shrink the dead air next time? (Discussion, not policy.)",
+    "When did each of you first know about the wind? How long was the gap?",
+    "Did either of you decide before the note arrived? What changed after it did?",
+    "What habit would shorten the dead air next time?",
   ],
 };

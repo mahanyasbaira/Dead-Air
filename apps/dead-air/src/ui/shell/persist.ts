@@ -16,6 +16,9 @@
  * `decodeEntry` rejects as `bad-entry`; RunHost then keeps that save untouched
  * rather than clearing it. So an older build never loses a newer save.
  *
+ * The same holds for a send's optional `text` and for `advance` entries
+ * ("Next minute"), both added in Batch 5 with no version change.
+ *
  * Nothing here throws. Bad JSON, an unknown version or scenario, a malformed
  * entry, or a failing `Storage` all come back as a typed discard result so the
  * Shell can start a fresh run.
@@ -74,7 +77,7 @@ function fromBase64(text: string): Uint8Array | null {
 // ---- write ----------------------------------------------------------------
 
 function encodeEntry(entry: ConsoleLogEntry): unknown {
-  if (entry.kind === "decision" || entry.kind === "send") return entry;
+  if (entry.kind !== "wire") return entry;
   const { payload, ...rest } = entry.event;
   return {
     kind: "wire",
@@ -133,12 +136,21 @@ function decodeWire(raw: unknown): TransportEvent | null {
 
 function decodeSend(raw: unknown): SendRecord | null {
   if (!isRec(raw)) return null;
-  const { id, sender, recipient, sendTime, bytes, airtime } = raw;
+  const { id, sender, recipient, sendTime, bytes, airtime, text } = raw;
   if (!isStr(id) || !isStr(sender) || !isStr(recipient) || !isNum(sendTime)) return null;
   if (!isNum(bytes) || !Number.isInteger(bytes) || bytes < 0) return null;
   // Optional and additive: absent in older saves, so no version change.
   if (airtime !== undefined && (!isNum(airtime) || airtime < 0)) return null;
-  return airtime === undefined ? { id, sender, recipient, sendTime, bytes } : { id, sender, recipient, sendTime, bytes, airtime };
+  if (text !== undefined && !isStr(text)) return null;
+  return {
+    id,
+    sender,
+    recipient,
+    sendTime,
+    bytes,
+    ...(airtime === undefined ? {} : { airtime }),
+    ...(text === undefined ? {} : { text }),
+  };
 }
 
 function decodeEntry(raw: unknown, scenario: Scenario): ConsoleLogEntry | null {
@@ -146,6 +158,9 @@ function decodeEntry(raw: unknown, scenario: Scenario): ConsoleLogEntry | null {
   if (raw.kind === "send") {
     const send = decodeSend(raw.send);
     return send ? { kind: "send", send } : null;
+  }
+  if (raw.kind === "advance") {
+    return isNum(raw.simTime) && raw.simTime >= 0 ? { kind: "advance", simTime: raw.simTime } : null;
   }
   if (raw.kind === "wire") {
     const event = decodeWire(raw.event);
