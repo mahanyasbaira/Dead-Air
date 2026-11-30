@@ -8,14 +8,20 @@ Used only for one-off batch jobs for the video: generating a scratch narration t
 final voice-over into captions. Nothing is hosted there, and nothing the apps need at runtime lives there.
 
 ## Facts (checked Nov 30)
-- SSH alias `ets-g3` (from the developer's `~/.ssh/config`). The developer's VPN must be on. If `ssh ets-g3 true`
-  fails, stop and write a `blocked` entry for `user`. Never try other hosts or credentials.
-- The login shell is csh: wrap every remote command as `ssh ets-g3 "sh -c '...'"`. A server notice prints first.
+- Host: **`ssh C837243072@linuxg3.engr.colostate.edu`** (key login, no password; `ets-g3` in `~/.ssh/config` is
+  the same machine). The developer's VPN must be on. If `ssh C837243072@linuxg3.engr.colostate.edu true` fails, retry
+  once after 30 s, then write a `blocked` entry for `user` and stop. Never try other hosts or credentials, and never
+  type a password.
+- The login shell is csh: wrap every remote command as
+  `ssh C837243072@linuxg3.engr.colostate.edu "sh -c '...'"`. A server notice prints first.
   It asks agents to stay in scope, keep changes small and reversible, and close sessions when done. Follow it.
-- 2× Tesla V100S 32 GB (sm_70: fp16 is fine; no bf16, no FP8). **Both GPUs are mostly in use by someone
-  else's long-running model** (about 29–32 GB used). Run `nvidia-smi --query-gpu=index,memory.used,memory.total
-  --format=csv` first. Use a GPU only if at least 3 GB is free on it, pin it with `CUDA_VISIBLE_DEVICES`,
-  and pick models that fit in 2–3 GB. If neither GPU has room, run the job on the Mac instead.
+- 2× Tesla V100S 32 GB (sm_70: fp16 is fine; no bf16, no FP8; use torch 2.6.0 from the cu124 index). Both GPUs
+  are partly in use by someone else's long-running model.
+- **Every video GPU job runs on this server, whatever compute is free. Never skip it, never run a GPU job on the
+  Mac, never wait for memory.** Run `nvidia-smi --query-gpu=index,memory.used,memory.total --format=csv` only to
+  pick the GPU with the most free memory, pin it with `CUDA_VISIBLE_DEVICES`, and log the free memory in JOBS.md.
+  If the GPU runs out of memory, retry on the server with a smaller model or `device=cpu` on the server's own CPU,
+  and log that.
 - No ffmpeg, no Node, no conda; system Python 3.9. The home quota is full; `/tmp` and `/var/tmp` are noexec.
   Work only in `/dev/shm/$USER-hindsight/` (about 13 GB free, wiped on reboot). Create a venv there.
 - Other people use this machine. Only create, inspect or kill tmux sessions named `hindsight-*`. Never touch
