@@ -4,6 +4,7 @@ import { Captions } from './Captions';
 import { DeckClip } from './DeckClip';
 import { editedShots } from './edit';
 import narration from './narration.json';
+import { Capture, CodeView, EvidenceZoom, TitleCard } from './Footage';
 import { Placeholder } from './Placeholder';
 import { FPS, mainShots } from './shots';
 import { colour } from './theme';
@@ -21,12 +22,20 @@ export const Main: React.FC = () => (
         {parts.map((part) => (
           <Sequence
             key={part.startFrame}
-            name={part.kind === 'deck' ? `deck ${part.scene}` : 'placeholder'}
+            name={part.kind === 'deck' ? `deck ${part.scene}` : part.kind}
             from={part.startFrame - shot.startFrame}
             durationInFrames={part.durationInFrames}
           >
             {part.kind === 'deck' ? (
               <DeckClip scene={part.scene} ranges={part.ranges} />
+            ) : part.kind === 'title' ? (
+              <TitleCard kicker={part.kicker} title={part.title} />
+            ) : part.kind === 'capture' ? (
+              <Capture {...part} />
+            ) : part.kind === 'code' ? (
+              <CodeView {...part} />
+            ) : part.kind === 'evidence' ? (
+              <EvidenceZoom {...part} />
             ) : (
               <Placeholder
                 shot={{

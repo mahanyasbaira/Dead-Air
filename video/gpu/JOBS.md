@@ -42,3 +42,16 @@ Rules: `.kiro/steering/gpu-server.md`. One entry per job: date, command, model a
   and `video/public/narration/`.
 - **Cleanup:** `/dev/shm/C837243072-hindsight` deleted (including the files left by the earlier attempt); tmux sessions
   ended with the job.
+
+## 2026-11-30 evening EST · two-person dialogue on linuxg3
+- **Command:** `sh dialogue-g3.sh 1` in tmux `hindsight-dialogue`, inside `/dev/shm/$USER-hindsight` on
+  `C837243072@linuxg3.engr.colostate.edu`; runs `venv/bin/python narrate.py dialogue-lines.json out/dialogue`.
+  Four lines added later with `narrate.py dialogue-extra.json out/dialogue` in the same venv.
+  Venv: Python 3.11 via uv, torch 2.6.0+cu124, `kokoro==0.9.4`, `numpy<2`, spaCy `en_core_web_sm` 3.8.0.
+- **Model and licence:** Kokoro-82M (`hexgrad/Kokoro-82M`), Apache-2.0. Voices `af_heart` (Maya) and `am_michael`
+  (Theo), speed 1.0, 24 kHz mono 16-bit. Both characters are invented.
+- **Where:** GPU 1 (Tesla V100S, `CUDA_VISIBLE_DEVICES=1`); both GPUs showed 0 MiB used at start. Peak VRAM 730 MiB.
+- **Runtime:** 1.6 s synthesis for the four extra lines; the first 24 lines ran inside a job that also built the venv.
+- **Outputs:** 28 WAVs in `video/gpu/out/dialogue/`, copied to `video/public/dialogue/`; timed onto the edit by
+  `video/scripts/dialogue-from-wavs.mjs`.
+- **Cleanup:** `/dev/shm/C837243072-hindsight` deleted; no tmux sessions left.

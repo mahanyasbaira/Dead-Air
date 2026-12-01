@@ -1,0 +1,38 @@
+[
+ {
+  "shot": 6,
+  "file": "d20b.wav",
+  "who": "Maya",
+  "voice": "af_heart",
+  "speed": 1.0,
+  "text": "So what am I looking at?",
+  "caption": "So what am I looking at?"
+ },
+ {
+  "shot": 6,
+  "file": "d20c.wav",
+  "who": "Theo",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "text": "The real project. Every spec task Kiro finished, and the hook that checked it before it could say done.",
+  "caption": "The real project. Every spec task Kiro finished, and the hook that checked it before it could say done."
+ },
+ {
+  "shot": 6,
+  "file": "d20d.wav",
+  "who": "Theo",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "text": "And this test plays your night with two hundred random seeds. Every single time, exactly one message gets lost. The one you just missed.",
+  "caption": "And this test plays your night with 200 random seeds. Every single time, exactly one message gets lost. The one you just missed."
+ },
+ {
+  "shot": 7,
+  "file": "d22b.wav",
+  "who": "Theo",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "text": "It's free, there's no login, and a whole group of new R.A.s can get the exact same night.",
+  "caption": "It's free, there's no login, and a whole group of new RAs can get the exact same night."
+ }
+]

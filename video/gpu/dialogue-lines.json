@@ -1,0 +1,255 @@
+[
+ {
+  "shot": 1,
+  "file": "d01.wav",
+  "who": "Maya",
+  "voice": "af_heart",
+  "speed": 1.0,
+  "text": "So, Friday's my first duty night. Alone. And honestly? I'm kind of freaking out.",
+  "caption": "So, Friday's my first duty night. Alone. And honestly? I'm kind of freaking out."
+ },
+ {
+  "shot": 2,
+  "file": "d02.wav",
+  "who": "Theo",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "text": "Everyone misses something their first night. The worst part is, you only find out the next morning.",
+  "caption": "Everyone misses something their first night. The worst part is, you only find out the next morning."
+ },
+ {
+  "shot": 2,
+  "file": "d03.wav",
+  "who": "Maya",
+  "voice": "af_heart",
+  "speed": 1.0,
+  "text": "Great. Very comforting.",
+  "caption": "Great. Very comforting."
+ },
+ {
+  "shot": 3,
+  "file": "d04.wav",
+  "who": "Theo",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "text": "So practice it first. This is Night Desk. A whole duty night, on your phone, in about ten minutes.",
+  "caption": "So practise it first. This is Night Desk. A whole duty night, on your phone, in about ten minutes."
+ },
+ {
+  "shot": 3,
+  "file": "d05.wav",
+  "who": "Maya",
+  "voice": "af_heart",
+  "speed": 1.0,
+  "text": "Okay. Priya in two-oh-four says the music in two-oh-six is loud again.",
+  "caption": "Okay. Priya in 204 says the music in 206 is loud again."
+ },
+ {
+  "shot": 3,
+  "file": "d06.wav",
+  "who": "Theo",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "text": "Every choice costs minutes. Read her text, answer the floor chat, walk up to two-oh-six.",
+  "caption": "Every choice costs minutes. Read her text, answer the floor chat, walk up to 206."
+ },
+ {
+  "shot": 3,
+  "file": "d07.wav",
+  "who": "Maya",
+  "voice": "af_heart",
+  "speed": 1.0,
+  "text": "Wait. I missed one. Something came in at eleven twenty-four.",
+  "caption": "Wait. I missed one. Something came in at 11:24.",
+  "at": 38.4
+ },
+ {
+  "shot": 3,
+  "file": "d08.wav",
+  "who": "Theo",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "text": "While you were at two-oh-six. The replay shows what had actually reached you when you chose. Not what you know now.",
+  "caption": "While you were at 206. The replay shows what had actually reached you when you chose. Not what you know now."
+ },
+ {
+  "shot": 3,
+  "file": "d09.wav",
+  "who": "Maya",
+  "voice": "af_heart",
+  "speed": 1.0,
+  "text": "So I didn't ignore it. It just never got to me.",
+  "caption": "So I didn't ignore it. It just never got to me."
+ },
+ {
+  "shot": 4,
+  "file": "d10.wav",
+  "who": "Maya",
+  "voice": "af_heart",
+  "speed": 1.0,
+  "text": "And the other one?",
+  "caption": "And the other one?"
+ },
+ {
+  "shot": 4,
+  "file": "d11.wav",
+  "who": "Theo",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "text": "Dead Air. Same kit, different drill. Two people, and the only thing connecting them is sound.",
+  "caption": "Dead Air. Same kit, different drill. Two people, and the only thing connecting them is sound."
+ },
+ {
+  "shot": 4,
+  "file": "d12.wav",
+  "who": "Maya",
+  "voice": "af_heart",
+  "speed": 1.0,
+  "text": "Wait, the phone actually plays the message?",
+  "caption": "Wait, the phone actually plays the message?"
+ },
+ {
+  "shot": 4,
+  "file": "d13.wav",
+  "who": "Theo",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "text": "As tones. Talk over each other and both messages get garbled. So you learn to read it back.",
+  "caption": "As tones. Talk over each other and both messages get garbled. So you learn to read it back."
+ },
+ {
+  "shot": 5,
+  "file": "d14.wav",
+  "who": "Maya",
+  "voice": "af_heart",
+  "speed": 1.0,
+  "text": "How is that the same thing as Night Desk?",
+  "caption": "How is that the same thing as Night Desk?"
+ },
+ {
+  "shot": 5,
+  "file": "d15.wav",
+  "who": "Theo",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "text": "One kit underneath. Write a brief. Who's there, what happens, what you can choose. And you get a new drill.",
+  "caption": "One kit underneath. Write a brief. Who's there, what happens, what you can choose. And you get a new drill."
+ },
+ {
+  "shot": 6,
+  "file": "d16.wav",
+  "who": "Maya",
+  "voice": "af_heart",
+  "speed": 1.0,
+  "text": "You built all of this?",
+  "caption": "You built all of this?"
+ },
+ {
+  "shot": 6,
+  "file": "d17.wav",
+  "who": "Theo",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "text": "With Kiro. Specs said what to build. Property tests threw hundreds of random nights at it.",
+  "caption": "With Kiro. Specs said what to build. Property tests threw hundreds of random nights at it."
+ },
+ {
+  "shot": 6,
+  "file": "d18.wav",
+  "who": "Theo",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "text": "And a hook wouldn't let anyone call a task done until the tests passed.",
+  "caption": "And a hook wouldn't let anyone call a task done until the tests passed."
+ },
+ {
+  "shot": 6,
+  "file": "d19.wav",
+  "who": "Maya",
+  "voice": "af_heart",
+  "speed": 1.0,
+  "text": "Even you?",
+  "caption": "Even you?"
+ },
+ {
+  "shot": 6,
+  "file": "d20.wav",
+  "who": "Theo",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "text": "Especially me.",
+  "caption": "Especially me."
+ },
+ {
+  "shot": 6,
+  "file": "d20b.wav",
+  "who": "Maya",
+  "voice": "af_heart",
+  "speed": 1.0,
+  "text": "So what am I looking at?",
+  "caption": "So what am I looking at?"
+ },
+ {
+  "shot": 6,
+  "file": "d20c.wav",
+  "who": "Theo",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "text": "The real project. Every spec task Kiro finished, and the hook that checked it before it could say done.",
+  "caption": "The real project. Every spec task Kiro finished, and the hook that checked it before it could say done."
+ },
+ {
+  "shot": 6,
+  "file": "d20d.wav",
+  "who": "Theo",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "text": "And this test plays your night with two hundred random seeds. Every single time, exactly one message gets lost. The one you just missed.",
+  "caption": "And this test plays your night with 200 random seeds. Every single time, exactly one message gets lost. The one you just missed."
+ },
+ {
+  "shot": 7,
+  "file": "d21.wav",
+  "who": "Maya",
+  "voice": "af_heart",
+  "speed": 1.0,
+  "text": "Twelve hundred tests?",
+  "caption": "Twelve hundred tests?"
+ },
+ {
+  "shot": 7,
+  "file": "d22.wav",
+  "who": "Theo",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "text": "Twelve seventy-seven. And it still works with the Wi-Fi off.",
+  "caption": "1,277. And it still works with the Wi-Fi off."
+ },
+ {
+  "shot": 7,
+  "file": "d22b.wav",
+  "who": "Theo",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "text": "It's free, there's no login, and a whole group of new R.A.s can get the exact same night.",
+  "caption": "It's free, there's no login, and a whole group of new RAs can get the exact same night."
+ },
+ {
+  "shot": 8,
+  "file": "d23.wav",
+  "who": "Maya",
+  "voice": "af_heart",
+  "speed": 1.0,
+  "text": "Okay. I'm doing the guided night tonight.",
+  "caption": "Okay. I'm doing the guided night tonight."
+ },
+ {
+  "shot": 8,
+  "file": "d24.wav",
+  "who": "Theo",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "text": "Hindsight. Links are below.",
+  "caption": "Hindsight. Links are below."
+ }
+]

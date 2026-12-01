@@ -7,9 +7,14 @@ import { mainShots, type Shot } from './shots';
 // committed file proves the footage it stands for ran.
 
 export type DeckRange = { from: number; to: number; step?: number };
+type Region = { x: number; y: number; w: number };
 export type Part =
   | { kind: 'deck'; scene: string; ranges: DeckRange[] }
-  | { kind: 'placeholder'; frames: number; shot: string; source: string };
+  | { kind: 'placeholder'; frames: number; shot: string; source: string }
+  | { kind: 'title'; frames: number; kicker: string; title: string }
+  | { kind: 'capture'; frames: number; src: string; from: number; seconds: number; frame: 'phone' | 'screen'; kicker: string; title: string; note?: string; callout?: { at: number; text: string } }
+  | { kind: 'code'; frames: number; file: string; path: string; kicker: string; lines?: number; scroll?: number }
+  | { kind: 'evidence'; frames: number; src: string; imgW: number; imgH: number; from: Region; to: Region; kicker: string; title: string };
 
 type PlanShot = { note: string; parts: Part[] | 'placeholder' };
 const planShots = plan.shots as unknown as Record<string, PlanShot>;

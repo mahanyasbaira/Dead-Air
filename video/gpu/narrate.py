@@ -1,4 +1,4 @@
-"""Scratch narration: one WAV per line with Kokoro-82M (Apache-2.0).
+"""Narration and dialogue: one WAV per line with Kokoro-82M (Apache-2.0). A line may set "voice" and "speed".
 
 Usage: python narrate.py narration-lines.json out/
 Runs on CUDA when available (pin the GPU with CUDA_VISIBLE_DEVICES), otherwise CPU.
@@ -30,7 +30,7 @@ def main() -> None:
     t0 = time.time()
     for line in lines:
         chunks = [np.asarray(audio, dtype=np.float32) for _, _, audio in
-                  pipeline(line["text"], voice=VOICE, speed=SPEED, split_pattern=r"\n+")]
+                  pipeline(line["text"], voice=line.get("voice", VOICE), speed=line.get("speed", SPEED), split_pattern=r"\n+")]
         audio = np.concatenate(chunks)
         pcm = (np.clip(audio, -1.0, 1.0) * 32767).astype("<i2")
         path = os.path.join(out_dir, line["file"])

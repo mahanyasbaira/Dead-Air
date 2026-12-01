@@ -1,51 +1,226 @@
 [
   {
-    "text": "No Wi-Fi. No signal. This text crossed the room as sound.",
-    "startMs": 500,
-    "endMs": 4850,
-    "timestampMs": 500,
+    "text": "So, Friday's my first duty night. Alone. And honestly? I'm kind of freaking out.",
+    "speaker": "Maya",
+    "startMs": 450,
+    "endMs": 6000,
+    "timestampMs": 450,
     "confidence": null
   },
   {
-    "text": "New RAs face their first duty night with no rehearsal, and learn only afterwards what they missed.",
-    "startMs": 5500,
-    "endMs": 12000,
-    "timestampMs": 5500,
+    "text": "Everyone misses something their first night. The worst part is, you only find out the next morning.",
+    "speaker": "Theo",
+    "startMs": 6320,
+    "endMs": 13245,
+    "timestampMs": 6320,
     "confidence": null
   },
   {
-    "text": "Every action costs minutes. Afterwards: what had actually reached you.",
-    "startMs": 16000,
-    "endMs": 20675,
-    "timestampMs": 16000,
+    "text": "Great. Very comforting.",
+    "speaker": "Maya",
+    "startMs": 13565,
+    "endMs": 15665,
+    "timestampMs": 13565,
     "confidence": null
   },
   {
-    "text": "Same kit. Second app. Two people, linked only by sound.",
-    "startMs": 56000,
-    "endMs": 60325,
-    "timestampMs": 56000,
+    "text": "So practise it first. This is Night Desk. A whole duty night, on your phone, in about ten minutes.",
+    "speaker": "Theo",
+    "startMs": 15985,
+    "endMs": 22885,
+    "timestampMs": 15985,
     "confidence": null
   },
   {
-    "text": "Add a brief, get a drill. That's the skeleton.",
-    "startMs": 80500,
-    "endMs": 83700,
-    "timestampMs": 80500,
+    "text": "Okay. Priya in 204 says the music in 206 is loud again.",
+    "speaker": "Maya",
+    "startMs": 23205,
+    "endMs": 27955,
+    "timestampMs": 23205,
     "confidence": null
   },
   {
-    "text": "Specs said what to build. Hooks made sure it was true before anyone called it done.",
-    "startMs": 96000,
-    "endMs": 101100,
-    "timestampMs": 96000,
+    "text": "Every choice costs minutes. Read her text, answer the floor chat, walk up to 206.",
+    "speaker": "Theo",
+    "startMs": 28275,
+    "endMs": 34725,
+    "timestampMs": 28275,
     "confidence": null
   },
   {
-    "text": "Hindsight. Links below.",
-    "startMs": 156000,
-    "endMs": 158075,
-    "timestampMs": 156000,
+    "text": "Wait. I missed one. Something came in at 11:24.",
+    "speaker": "Maya",
+    "startMs": 38400,
+    "endMs": 42375,
+    "timestampMs": 38400,
+    "confidence": null
+  },
+  {
+    "text": "While you were at 206. The replay shows what had actually reached you when you chose. Not what you know now.",
+    "speaker": "Theo",
+    "startMs": 42695,
+    "endMs": 50145,
+    "timestampMs": 42695,
+    "confidence": null
+  },
+  {
+    "text": "So I didn't ignore it. It just never got to me.",
+    "speaker": "Maya",
+    "startMs": 50465,
+    "endMs": 53665,
+    "timestampMs": 50465,
+    "confidence": null
+  },
+  {
+    "text": "And the other one?",
+    "speaker": "Maya",
+    "startMs": 55450,
+    "endMs": 57125,
+    "timestampMs": 55450,
+    "confidence": null
+  },
+  {
+    "text": "Dead Air. Same kit, different drill. Two people, and the only thing connecting them is sound.",
+    "speaker": "Theo",
+    "startMs": 57445,
+    "endMs": 64145,
+    "timestampMs": 57445,
+    "confidence": null
+  },
+  {
+    "text": "Wait, the phone actually plays the message?",
+    "speaker": "Maya",
+    "startMs": 64465,
+    "endMs": 67515,
+    "timestampMs": 64465,
+    "confidence": null
+  },
+  {
+    "text": "As tones. Talk over each other and both messages get garbled. So you learn to read it back.",
+    "speaker": "Theo",
+    "startMs": 67835,
+    "endMs": 74610,
+    "timestampMs": 67835,
+    "confidence": null
+  },
+  {
+    "text": "How is that the same thing as Night Desk?",
+    "speaker": "Maya",
+    "startMs": 80450,
+    "endMs": 83000,
+    "timestampMs": 80450,
+    "confidence": null
+  },
+  {
+    "text": "One kit underneath. Write a brief. Who's there, what happens, what you can choose. And you get a new drill.",
+    "speaker": "Theo",
+    "startMs": 83320,
+    "endMs": 90520,
+    "timestampMs": 83320,
+    "confidence": null
+  },
+  {
+    "text": "You built all of this?",
+    "speaker": "Maya",
+    "startMs": 95450,
+    "endMs": 97275,
+    "timestampMs": 95450,
+    "confidence": null
+  },
+  {
+    "text": "With Kiro. Specs said what to build. Property tests threw hundreds of random nights at it.",
+    "speaker": "Theo",
+    "startMs": 97595,
+    "endMs": 104220,
+    "timestampMs": 97595,
+    "confidence": null
+  },
+  {
+    "text": "And a hook wouldn't let anyone call a task done until the tests passed.",
+    "speaker": "Theo",
+    "startMs": 104400,
+    "endMs": 109325,
+    "timestampMs": 104400,
+    "confidence": null
+  },
+  {
+    "text": "Even you?",
+    "speaker": "Maya",
+    "startMs": 109645,
+    "endMs": 111145,
+    "timestampMs": 109645,
+    "confidence": null
+  },
+  {
+    "text": "Especially me.",
+    "speaker": "Theo",
+    "startMs": 111465,
+    "endMs": 113365,
+    "timestampMs": 111465,
+    "confidence": null
+  },
+  {
+    "text": "So what am I looking at?",
+    "speaker": "Maya",
+    "startMs": 113685,
+    "endMs": 115535,
+    "timestampMs": 113685,
+    "confidence": null
+  },
+  {
+    "text": "The real project. Every spec task Kiro finished, and the hook that checked it before it could say done.",
+    "speaker": "Theo",
+    "startMs": 115855,
+    "endMs": 122805,
+    "timestampMs": 115855,
+    "confidence": null
+  },
+  {
+    "text": "And this test plays your night with 200 random seeds. Every single time, exactly one message gets lost. The one you just missed.",
+    "speaker": "Theo",
+    "startMs": 122985,
+    "endMs": 132660,
+    "timestampMs": 122985,
+    "confidence": null
+  },
+  {
+    "text": "Twelve hundred tests?",
+    "speaker": "Maya",
+    "startMs": 135450,
+    "endMs": 137325,
+    "timestampMs": 135450,
+    "confidence": null
+  },
+  {
+    "text": "1,277. And it still works with the Wi-Fi off.",
+    "speaker": "Theo",
+    "startMs": 137645,
+    "endMs": 142120,
+    "timestampMs": 137645,
+    "confidence": null
+  },
+  {
+    "text": "It's free, there's no login, and a whole group of new RAs can get the exact same night.",
+    "speaker": "Theo",
+    "startMs": 142300,
+    "endMs": 148900,
+    "timestampMs": 142300,
+    "confidence": null
+  },
+  {
+    "text": "Okay. I'm doing the guided night tonight.",
+    "speaker": "Maya",
+    "startMs": 155450,
+    "endMs": 158275,
+    "timestampMs": 155450,
+    "confidence": null
+  },
+  {
+    "text": "Hindsight. Links are below.",
+    "speaker": "Theo",
+    "startMs": 158595,
+    "endMs": 161170,
+    "timestampMs": 158595,
     "confidence": null
   }
 ]

@@ -112,17 +112,17 @@ window.DECK = (function () {
   }
 
   /* shot 2 of video/SHOTS.md says this sentence; the cold open shows it word for word */
-  /* the stop-hook story: the fix made the suite pass again (docs/KIRO-USAGE.md); the 1,060 total came later */
+  /* the stop-hook story: the fix made the suite pass again (docs/KIRO-USAGE.md); the 1,277 total came later */
   const FIXED = "✓ fixed · all tests pass";
   const PROBLEM = "New RAs face their first duty night with no rehearsal, and learn only afterwards what they missed.";
 
   /* Shot 7: every number here is read from a file in this repository; the source is printed under it.
-     - 1,060 tests and the per-package counts: `pnpm test`, recorded in docs/RESULTS.md ("Final task audit").
+     - 1,277 tests and the per-package counts: `pnpm test`, recorded in docs/RESULTS.md ("Final task audit").
      - 6 specs: the folders in .kiro/specs/. 5 hooks: the files in .kiro/hooks/.
      TODO beats: `value: null` keeps a beat out of the deck entirely. Fill one only when a committed file
      proves it, and put that file in `source`. */
   const NUMBERS = {
-    tests: { value: "1,060", label: "tests pass", detail: "kit 280 · Night Desk 269 · Dead Air 454 · tooling 57", source: "pnpm test · docs/RESULTS.md" },
+    tests: { value: "1,277", label: "tests pass", detail: "kit 309 · Night Desk 325 · Dead Air 566 · tooling 77", source: "pnpm test · docs/RESULTS.md" },
     specs: { value: "6", label: "specs", source: ".kiro/specs/" },
     hooks: { value: "5", label: "hooks", source: ".kiro/hooks/" },
     // TODO: the two-device sound test (signal-chain C3). Example shape: { value: "9 of 10", label: "messages across a room", source: "docs/RESULTS.md" }
@@ -133,7 +133,7 @@ window.DECK = (function () {
   function numbersScene() {
     const beats = [], notes = [], at = {};
     const add = (key, beat, note) => { if (NUMBERS[key].value == null) return; at[key] = beats.length; beats.push(beat); notes.push(note); };
-    add("tests", { dur: 3, hold: 5 }, "One thousand and sixty tests, every one passing, across the kit and both apps.");
+    add("tests", { dur: 3, hold: 5 }, "One thousand two hundred and seventy-seven tests, every one passing, across the kit and both apps.");
     add("specs", { dur: 2.5, hold: 9.5 }, "Six specs and five hooks. Those are the files in the repository, not an estimate.");
     add("device", { dur: 2.5, hold: 5 }, "TODO: the two-device result, once it has been run and recorded.");
     add("ra", { dur: 2.5, hold: 6 }, "TODO: the RA sessions and one quote, once they have happened and are recorded.");
@@ -557,7 +557,7 @@ window.DECK = (function () {
       id: "kiro", title: "Built with Kiro", enterWith: "slam",
       beats: [{ dur: 3.5, hold: 3 }, { dur: 4, hold: 4 }, { dur: 2, hold: 6 }],
       notes: [
-        "Built in Kiro from six specs. Every rule that must hold for any input is a property test. One thousand and sixty tests in all.",
+        "Built in Kiro from six specs. Every rule that must hold for any input is a property test. One thousand two hundred and seventy-seven tests in all.",
         "Then the moment Kiro surprised me. The agent said it was done. The stop hook ran the tests anyway, and a property failed on one seed out of thousands. The hook would not let it finish until that was fixed.",
         "Specs said what to build. Hooks made sure it was true before anyone called it done.",
       ],
@@ -565,7 +565,7 @@ window.DECK = (function () {
         return {
           // vertical cut, 1080x1920
           drawPortrait(g, s) {
-            const n = Math.round(1060 * s.k(0, 0.2, 2.8, A.ease.out4));
+            const n = Math.round(1277 * s.k(0, 0.2, 2.8, A.ease.out4));
             A.text(g, n.toLocaleString("en-US"), { x: 70, y: 200, size: 240, role: "textMed", color: C.ink });
             A.text(g, "tests · 6 specs · 11 steering files · 5 hooks", { x: 80, y: 500, size: 44, color: C.grey, maxWidth: 920, leading: 1.3, reveal: s.k(0, 1.6, 3.4) });
             const k = s.k(1, 0, 1, A.ease.out3);
@@ -581,7 +581,7 @@ window.DECK = (function () {
             A.text(g, "Kiro wrote the code from specs. Hooks wouldn't let it say done until the tests agreed.", { x: 80, y: 1220, size: 52, color: C.ink, maxWidth: 920, leading: 1.3, reveal: s.k(2, 0, 1.6) });
           },
           draw(g, s) {
-            const n = Math.round(1060 * s.k(0, 0.2, 2.8, A.ease.out4));
+            const n = Math.round(1277 * s.k(0, 0.2, 2.8, A.ease.out4));
             A.text(g, n.toLocaleString("en-US"), { x: 160, y: 200, size: 260, role: "textMed", color: C.ink });
             A.text(g, "tests · 6 specs · 11 steering files · 5 hooks", { x: 170, y: 500, size: 40, color: C.grey, reveal: s.k(0, 1.6, 3.4) });
             const k = s.k(1, 0, 1, A.ease.out3);

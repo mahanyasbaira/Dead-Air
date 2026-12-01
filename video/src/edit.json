@@ -1,56 +1,248 @@
 {
-  "about": "What fills each shot of video/SHOTS.md in the Main composition. Read by src/edit.ts and scripts/stills.mjs. Deck ranges are [from, to) frames of public/deck/<scene>/ (30 fps, beat starts in its frames.json); step 2 plays at double speed. A placeholder stays until a committed file proves its footage ran.",
+  "about": "What fills each shot of video/SHOTS.md in the Main composition. Read by src/edit.ts and scripts/stills.mjs. Deck ranges are [from, to) frames of public/deck/<scene>/ (30 fps, beat starts in its frames.json); step 2 plays at double speed. Every part is real: deck frames, app captures from scripts/capture-apps.mjs, files from the repository, or a committed Kiro screenshot.",
   "shots": {
     "1": {
-      "note": "Two-device test has not passed; the two-tab fallback is not captured yet.",
-      "parts": "placeholder"
+      "note": "Title card: the story starts the night before Maya's first duty shift.",
+      "parts": [
+        {
+          "kind": "title",
+          "frames": 150,
+          "kicker": "Friday, 11:10 pm",
+          "title": "First duty night."
+        }
+      ]
     },
     "2": {
       "note": "agenda: beat 0 for 1 s, beat 1's 6 s animation at double speed, beat 2's 4 s animation and 2 s of hold.",
-      "parts": [{ "kind": "deck", "scene": "agenda", "ranges": [{ "from": 0, "to": 30 }, { "from": 135, "to": 315, "step": 2 }, { "from": 375, "to": 555 }] }]
+      "parts": [
+        {
+          "kind": "deck",
+          "scene": "agenda",
+          "ranges": [
+            {
+              "from": 0,
+              "to": 30
+            },
+            {
+              "from": 135,
+              "to": 315,
+              "step": 2
+            },
+            {
+              "from": 375,
+              "to": 555
+            }
+          ]
+        }
+      ]
     },
     "3": {
-      "note": "Night Desk Playwright capture at 390x844, not made yet.",
-      "parts": "placeholder"
+      "note": "Night Desk guided night, real capture at 390x844 (scripts/capture-apps.mjs): Priya's text, the floor chat, 206, the missed 11:24 pm message, the replay.",
+      "parts": [
+        {
+          "kind": "capture",
+          "frames": 1200,
+          "src": "capture/night-desk.webm",
+          "from": 0,
+          "seconds": 33.1,
+          "frame": "phone",
+          "kicker": "Night Desk, the real app",
+          "title": "A duty night, rehearsed.",
+          "note": "Calls, knocks and texts arrive while you are busy. Afterwards, the replay shows what had reached you when you chose.",
+          "callout": {
+            "at": 19.6,
+            "text": "Missed: a text at 11:24 pm, while you were at 206"
+          }
+        }
+      ]
     },
     "4": {
-      "note": "sound (each beat's animation plus 0.5-2 s hold), then the Dead Air capture.",
+      "note": "sound deck scene, then the Dead Air solo capture: typing, sending as tones, logging a decision.",
       "parts": [
-        { "kind": "deck", "scene": "sound", "ranges": [{ "from": 0, "to": 90 }, { "from": 165, "to": 390 }, { "from": 465, "to": 585 }] },
         {
-          "kind": "placeholder",
+          "kind": "deck",
+          "scene": "sound",
+          "ranges": [
+            {
+              "from": 0,
+              "to": 90
+            },
+            {
+              "from": 165,
+              "to": 390
+            },
+            {
+              "from": 465,
+              "to": 585
+            }
+          ]
+        },
+        {
+          "kind": "capture",
           "frames": 315,
-          "shot": "Dead Air: \"Hear it\", then two roles; a collision garbles both; a read-back. The same replay, one line per person.",
-          "source": "Playwright capture, 1920×1080."
+          "src": "capture/dead-air.webm",
+          "from": 4.0,
+          "seconds": 11.5,
+          "frame": "screen",
+          "kicker": "Solo, playing the Booth",
+          "title": "Dead Air"
         }
       ]
     },
     "5": {
-      "note": "kit (each beat's animation plus 0.5-1 s hold), then the code pan.",
+      "note": "kit deck scene, then the kit's real entry file.",
       "parts": [
-        { "kind": "deck", "scene": "kit", "ranges": [{ "from": 0, "to": 135 }, { "from": 210, "to": 315 }, { "from": 390, "to": 480 }] },
-        { "kind": "placeholder", "frames": 120, "shot": "Code pan of packages/hindsight/src/index.ts.", "source": "Screen capture of the file." }
+        {
+          "kind": "deck",
+          "scene": "kit",
+          "ranges": [
+            {
+              "from": 0,
+              "to": 135
+            },
+            {
+              "from": 210,
+              "to": 315
+            },
+            {
+              "from": 390,
+              "to": 480
+            }
+          ]
+        },
+        {
+          "kind": "code",
+          "frames": 120,
+          "file": "code/kit-index.ts.txt",
+          "path": "packages/hindsight/src/index.ts",
+          "kicker": "The kit both apps import",
+          "lines": 40,
+          "scroll": 260
+        }
       ]
     },
     "6": {
-      "note": "kiro (each beat's animation plus 1.5-3 s hold), then the Kiro recordings.",
+      "note": "kiro deck scene, then zooms into the committed Kiro IDE screenshot and a real property test.",
       "parts": [
-        { "kind": "deck", "scene": "kiro", "ranges": [{ "from": 0, "to": 150 }, { "from": 195, "to": 375 }, { "from": 435, "to": 585 }] },
         {
-          "kind": "placeholder",
-          "frames": 720,
-          "shot": "Kiro: spec panel pan; red property test with its seed and shrunk counterexample; the Stop hook refusing \"done\"; the guard hook blocking git push; one workflow run; Playwright MCP driving the app. 2–4 s each.",
-          "source": "Screen recordings by the developer in Kiro. Only beats with a file in docs/evidence/."
+          "kind": "deck",
+          "scene": "kiro",
+          "ranges": [
+            {
+              "from": 0,
+              "to": 150
+            },
+            {
+              "from": 195,
+              "to": 375
+            },
+            {
+              "from": 435,
+              "to": 585
+            }
+          ]
+        },
+        {
+          "kind": "evidence",
+          "frames": 120,
+          "src": "evidence/setup-specs-hooks.png",
+          "imgW": 1512,
+          "imgH": 949,
+          "from": {
+            "x": 0.0,
+            "y": 0.0,
+            "w": 0.62
+          },
+          "to": {
+            "x": 0.0,
+            "y": 0.08,
+            "w": 0.55
+          },
+          "kicker": "Kiro IDE",
+          "title": "6 specs, 5 hooks, 11 steering files"
+        },
+        {
+          "kind": "evidence",
+          "frames": 180,
+          "src": "evidence/setup-specs-hooks.png",
+          "imgW": 1512,
+          "imgH": 949,
+          "from": {
+            "x": 0.12,
+            "y": 0.18,
+            "w": 0.62
+          },
+          "to": {
+            "x": 0.14,
+            "y": 0.3,
+            "w": 0.56
+          },
+          "kicker": "Kiro IDE",
+          "title": "Spec tasks, completed one by one"
+        },
+        {
+          "kind": "evidence",
+          "frames": 120,
+          "src": "evidence/setup-specs-hooks.png",
+          "imgW": 1512,
+          "imgH": 949,
+          "from": {
+            "x": 0.42,
+            "y": 0.22,
+            "w": 0.58
+          },
+          "to": {
+            "x": 0.46,
+            "y": 0.34,
+            "w": 0.54
+          },
+          "kicker": "Kiro IDE",
+          "title": "Verified before done: the verify-before-done hook"
+        },
+        {
+          "kind": "code",
+          "frames": 300,
+          "file": "code/guided-loss.prop.test.ts.txt",
+          "path": "apps/night-desk/src/model/guided-loss.prop.test.ts",
+          "kicker": "Property test, 200 random seeds",
+          "lines": 40,
+          "scroll": 420
         }
       ]
     },
     "7": {
       "note": "numbers, both beats in full (20 s).",
-      "parts": [{ "kind": "deck", "scene": "numbers", "ranges": [{ "from": 0, "to": 600 }] }]
+      "parts": [
+        {
+          "kind": "deck",
+          "scene": "numbers",
+          "ranges": [
+            {
+              "from": 0,
+              "to": 600
+            }
+          ]
+        }
+      ]
     },
     "8": {
       "note": "end: beat 0's 2.5 s animation, then beat 1's animation and 6 s of hold, so the URL is up while the voice says links below.",
-      "parts": [{ "kind": "deck", "scene": "end", "ranges": [{ "from": 0, "to": 75 }, { "from": 195, "to": 420 }] }]
+      "parts": [
+        {
+          "kind": "deck",
+          "scene": "end",
+          "ranges": [
+            {
+              "from": 0,
+              "to": 75
+            },
+            {
+              "from": 195,
+              "to": 420
+            }
+          ]
+        }
+      ]
     }
   }
 }

@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "shots": "node scripts/shots-from-md.mjs",
-    "narration": "node scripts/narration-from-md.mjs",
+    "narration": "node scripts/dialogue-from-wavs.mjs",
     "prep": "npm run shots && npm run narration",
     "captions:scratch": "node scripts/captions-from-shots.mjs",
     "studio": "npm run prep && remotion studio src/index.ts",
@@ -14,7 +14,8 @@
     "render:vertical": "npm run prep && remotion render src/index.ts Vertical out/vertical.mp4",
     "stills": "npm run prep && node scripts/stills.mjs",
     "typecheck": "tsc --noEmit",
-    "render:draft": "npm run prep && remotion render src/index.ts Main"
+    "render:draft": "npm run prep && remotion render src/index.ts Main",
+    "capture": "node scripts/capture-apps.mjs"
   },
   "dependencies": {
     "@remotion/captions": "4.0.548",
