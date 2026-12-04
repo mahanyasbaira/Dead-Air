@@ -12,7 +12,7 @@ export type Part =
   | { kind: 'deck'; scene: string; ranges: DeckRange[] }
   | { kind: 'placeholder'; frames: number; shot: string; source: string }
   | { kind: 'title'; frames: number; kicker: string; title: string }
-  | { kind: 'capture'; frames: number; src: string; from: number; seconds: number; frame: 'phone' | 'screen'; kicker: string; title: string; note?: string; callout?: { at: number; text: string } }
+  | { kind: 'capture'; frames: number; src: string; from: number; seconds: number; frame: 'phone' | 'screen'; kicker: string; title: string; note?: string; callout?: { at: number; text: string }; zooms?: { at: number; hold: number; scale: number; y: number }[] }
   | { kind: 'code'; frames: number; file: string; path: string; kicker: string; lines?: number; scroll?: number }
   | { kind: 'evidence'; frames: number; src: string; imgW: number; imgH: number; from: Region; to: Region; kicker: string; title: string };
 

@@ -2,256 +2,74 @@
   "fps": 30,
   "clips": [
     {
-      "shot": 1,
-      "who": "Maya",
-      "file": "dialogue/d01.wav",
-      "startFrame": 14,
-      "durationInFrames": 169,
-      "seconds": 5.55,
-      "text": "So, Friday's my first duty night. Alone. And honestly? I'm kind of freaking out."
+      "shot": "c01",
+      "file": "dialogue2/c01-s5.wav",
+      "startFrame": 12,
+      "durationInFrames": 235,
+      "seconds": 7.813514739229025
     },
     {
-      "shot": 2,
-      "who": "Theo",
-      "file": "dialogue/d02.wav",
-      "startFrame": 190,
-      "durationInFrames": 210,
-      "seconds": 6.92,
-      "text": "Everyone misses something their first night. The worst part is, you only find out the next morning."
+      "shot": "c02",
+      "file": "dialogue2/c02-s9.wav",
+      "startFrame": 253,
+      "durationInFrames": 151,
+      "seconds": 5.00390022675737
     },
     {
-      "shot": 2,
-      "who": "Maya",
-      "file": "dialogue/d03.wav",
-      "startFrame": 407,
-      "durationInFrames": 65,
-      "seconds": 2.1,
-      "text": "Great. Very comforting."
+      "shot": "c03",
+      "file": "dialogue2/c03-s9.wav",
+      "startFrame": 468,
+      "durationInFrames": 392,
+      "seconds": 13.049614512471654
     },
     {
-      "shot": 3,
-      "who": "Theo",
-      "file": "dialogue/d04.wav",
-      "startFrame": 480,
-      "durationInFrames": 209,
-      "seconds": 6.9,
-      "text": "So practise it first. This is Night Desk. A whole duty night, on your phone, in about ten minutes."
-    },
-    {
-      "shot": 3,
-      "who": "Maya",
-      "file": "dialogue/d05.wav",
-      "startFrame": 696,
-      "durationInFrames": 145,
-      "seconds": 4.75,
-      "text": "Okay. Priya in 204 says the music in 206 is loud again."
-    },
-    {
-      "shot": 3,
-      "who": "Theo",
-      "file": "dialogue/d06.wav",
-      "startFrame": 848,
-      "durationInFrames": 196,
-      "seconds": 6.45,
-      "text": "Every choice costs minutes. Read her text, answer the floor chat, walk up to 206."
-    },
-    {
-      "shot": 3,
-      "who": "Maya",
-      "file": "dialogue/d07.wav",
+      "shot": "c04",
+      "file": "dialogue2/c04-s5.wav",
       "startFrame": 1152,
-      "durationInFrames": 122,
-      "seconds": 3.98,
-      "text": "Wait. I missed one. Something came in at 11:24."
+      "durationInFrames": 336,
+      "seconds": 11.180408163265307
     },
     {
-      "shot": 3,
-      "who": "Theo",
-      "file": "dialogue/d08.wav",
-      "startFrame": 1281,
-      "durationInFrames": 226,
-      "seconds": 7.45,
-      "text": "While you were at 206. The replay shows what had actually reached you when you chose. Not what you know now."
+      "shot": "c05",
+      "file": "dialogue2/c05-s5.wav",
+      "startFrame": 1665,
+      "durationInFrames": 379,
+      "seconds": 12.620045351473923
     },
     {
-      "shot": 3,
-      "who": "Maya",
-      "file": "dialogue/d09.wav",
-      "startFrame": 1514,
-      "durationInFrames": 98,
-      "seconds": 3.2,
-      "text": "So I didn't ignore it. It just never got to me."
+      "shot": "c06",
+      "file": "dialogue2/c06-s5.wav",
+      "startFrame": 2415,
+      "durationInFrames": 230,
+      "seconds": 7.650975056689342
     },
     {
-      "shot": 4,
-      "who": "Maya",
-      "file": "dialogue/d10.wav",
-      "startFrame": 1664,
-      "durationInFrames": 53,
-      "seconds": 1.68,
-      "text": "And the other one?"
+      "shot": "c07",
+      "file": "dialogue2/c07-s9.wav",
+      "startFrame": 2865,
+      "durationInFrames": 363,
+      "seconds": 12.07437641723356
     },
     {
-      "shot": 4,
-      "who": "Theo",
-      "file": "dialogue/d11.wav",
-      "startFrame": 1723,
-      "durationInFrames": 203,
-      "seconds": 6.7,
-      "text": "Dead Air. Same kit, different drill. Two people, and the only thing connecting them is sound."
+      "shot": "c08",
+      "file": "dialogue2/c08-s5.wav",
+      "startFrame": 3390,
+      "durationInFrames": 487,
+      "seconds": 16.219138321995466
     },
     {
-      "shot": 4,
-      "who": "Maya",
-      "file": "dialogue/d12.wav",
-      "startFrame": 1934,
-      "durationInFrames": 94,
-      "seconds": 3.05,
-      "text": "Wait, the phone actually plays the message?"
+      "shot": "c09",
+      "file": "dialogue2/c09-s5.wav",
+      "startFrame": 4065,
+      "durationInFrames": 280,
+      "seconds": 9.32281179138322
     },
     {
-      "shot": 4,
-      "who": "Theo",
-      "file": "dialogue/d13.wav",
-      "startFrame": 2035,
-      "durationInFrames": 206,
-      "seconds": 6.78,
-      "text": "As tones. Talk over each other and both messages get garbled. So you learn to read it back."
-    },
-    {
-      "shot": 5,
-      "who": "Maya",
-      "file": "dialogue/d14.wav",
-      "startFrame": 2414,
-      "durationInFrames": 79,
-      "seconds": 2.55,
-      "text": "How is that the same thing as Night Desk?"
-    },
-    {
-      "shot": 5,
-      "who": "Theo",
-      "file": "dialogue/d15.wav",
-      "startFrame": 2500,
-      "durationInFrames": 218,
-      "seconds": 7.2,
-      "text": "One kit underneath. Write a brief. Who's there, what happens, what you can choose. And you get a new drill."
-    },
-    {
-      "shot": 6,
-      "who": "Maya",
-      "file": "dialogue/d16.wav",
-      "startFrame": 2864,
-      "durationInFrames": 57,
-      "seconds": 1.82,
-      "text": "You built all of this?"
-    },
-    {
-      "shot": 6,
-      "who": "Theo",
-      "file": "dialogue/d17.wav",
-      "startFrame": 2928,
-      "durationInFrames": 201,
-      "seconds": 6.63,
-      "text": "With Kiro. Specs said what to build. Property tests threw hundreds of random nights at it."
-    },
-    {
-      "shot": 6,
-      "who": "Theo",
-      "file": "dialogue/d18.wav",
-      "startFrame": 3132,
-      "durationInFrames": 150,
-      "seconds": 4.92,
-      "text": "And a hook wouldn't let anyone call a task done until the tests passed."
-    },
-    {
-      "shot": 6,
-      "who": "Maya",
-      "file": "dialogue/d19.wav",
-      "startFrame": 3289,
-      "durationInFrames": 47,
-      "seconds": 1.5,
-      "text": "Even you?"
-    },
-    {
-      "shot": 6,
-      "who": "Theo",
-      "file": "dialogue/d20.wav",
-      "startFrame": 3344,
-      "durationInFrames": 59,
-      "seconds": 1.9,
-      "text": "Especially me."
-    },
-    {
-      "shot": 6,
-      "who": "Maya",
-      "file": "dialogue/d20b.wav",
-      "startFrame": 3411,
-      "durationInFrames": 58,
-      "seconds": 1.85,
-      "text": "So what am I looking at?"
-    },
-    {
-      "shot": 6,
-      "who": "Theo",
-      "file": "dialogue/d20c.wav",
-      "startFrame": 3476,
-      "durationInFrames": 211,
-      "seconds": 6.95,
-      "text": "The real project. Every spec task Kiro finished, and the hook that checked it before it could say done."
-    },
-    {
-      "shot": 6,
-      "who": "Theo",
-      "file": "dialogue/d20d.wav",
-      "startFrame": 3690,
-      "durationInFrames": 293,
-      "seconds": 9.68,
-      "text": "And this test plays your night with 200 random seeds. Every single time, exactly one message gets lost. The one you just missed."
-    },
-    {
-      "shot": 7,
-      "who": "Maya",
-      "file": "dialogue/d21.wav",
-      "startFrame": 4063,
-      "durationInFrames": 59,
-      "seconds": 1.88,
-      "text": "Twelve hundred tests?"
-    },
-    {
-      "shot": 7,
-      "who": "Theo",
-      "file": "dialogue/d22.wav",
-      "startFrame": 4129,
-      "durationInFrames": 137,
-      "seconds": 4.47,
-      "text": "1,277. And it still works with the Wi-Fi off."
-    },
-    {
-      "shot": 7,
-      "who": "Theo",
-      "file": "dialogue/d22b.wav",
-      "startFrame": 4269,
-      "durationInFrames": 200,
-      "seconds": 6.6,
-      "text": "It's free, there's no login, and a whole group of new RAs can get the exact same night."
-    },
-    {
-      "shot": 8,
-      "who": "Maya",
-      "file": "dialogue/d23.wav",
-      "startFrame": 4664,
-      "durationInFrames": 87,
-      "seconds": 2.83,
-      "text": "Okay. I'm doing the guided night tonight."
-    },
-    {
-      "shot": 8,
-      "who": "Theo",
-      "file": "dialogue/d24.wav",
-      "startFrame": 4758,
-      "durationInFrames": 80,
-      "seconds": 2.58,
-      "text": "Hindsight. Links are below."
+      "shot": "c10",
+      "file": "dialogue2/c10-s5.wav",
+      "startFrame": 4662,
+      "durationInFrames": 140,
+      "seconds": 4.655600907029479
     }
   ]
 }

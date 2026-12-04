@@ -65,11 +65,13 @@ type CaptureProps = {
   title: string;
   note?: string;
   callout?: { at: number; text: string };
+  /** Punch-ins on the phone: capture second, seconds held, scale, and the point (0..1 of the screen height) to centre. */
+  zooms?: { at: number; hold: number; scale: number; y: number }[];
 };
 const ARRIVE = Easing.bezier(0.25, 0.8, 0.25, 1);
 
 // Plays `seconds` of a capture starting at `from` seconds, stretched or squeezed to fill the part.
-export const Capture: React.FC<CaptureProps> = ({ src, from, seconds, frame: kind, kicker, title, note, callout }) => {
+export const Capture: React.FC<CaptureProps> = ({ src, from, seconds, frame: kind, kicker, title, note, callout, zooms }) => {
   const frame = useCurrentFrame();
   const { durationInFrames, fps } = useVideoConfig();
   const playbackRate = (seconds * fps) / durationInFrames;
@@ -84,9 +86,27 @@ export const Capture: React.FC<CaptureProps> = ({ src, from, seconds, frame: kin
   if (kind === 'phone') {
     const w = 390 * 1.12;
     const h = 844 * 1.12;
+    // Strongest active punch-in; each eases in over 12 frames and out over 14.
+    let zoom = { p: 0, scale: 1, y: 0.5 };
+    for (const z of zooms ?? []) {
+      const a = ((z.at - from) * fps) / playbackRate;
+      const b = a + z.hold * fps;
+      const p = Math.min(
+        interpolate(frame, [a, a + 12], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: ARRIVE }),
+        interpolate(frame, [b, b + 14], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.bezier(0.45, 0, 0.1, 1) }),
+      );
+      if (p > zoom.p) zoom = { p, scale: z.scale, y: z.y };
+    }
+    const top0 = (1080 - h) / 2 - 14;
+    const focusY = top0 + 14 + zoom.y * h;
+    const zs = 1 + (zoom.scale - 1) * zoom.p;
+    const shiftY = (540 - focusY) * zoom.p;
+    const shiftX = -480 * zoom.p * (1 - show);
     return (
       <AbsoluteFill style={{ background: colour.paper, opacity: fade(frame, durationInFrames) }}>
-        <Label kicker={kicker} title={title} note={note} />
+        <div style={{ opacity: 1 - zoom.p * (1 - show) * 0.9 }}>
+          <Label kicker={kicker} title={title} note={note} />
+        </div>
         {callout && show > 0 ? (
           <div style={{ position: 'absolute', right: 200 + w + 28 + 24, top: 470, display: 'flex', alignItems: 'center', gap: 0, opacity: show }}>
             <div
@@ -111,9 +131,10 @@ export const Capture: React.FC<CaptureProps> = ({ src, from, seconds, frame: kin
           style={{
             position: 'absolute',
             right: 200,
-            transform: `translateY(${(1 - enter) * 60}px) scale(${push})`,
+            transform: `translate(${shiftX}px, ${(1 - enter) * 60 + shiftY}px) scale(${push * zs})`,
+            transformOrigin: `50% ${zoom.y * 100}%`,
             opacity: enter,
-            top: (1080 - h) / 2 - 14,
+            top: top0,
             width: w + 28,
             height: h + 28,
             borderRadius: 56,
@@ -122,7 +143,21 @@ export const Capture: React.FC<CaptureProps> = ({ src, from, seconds, frame: kin
             boxShadow: '0 30px 80px rgba(26,25,22,0.22)',
           }}
         >
-          <div style={{ width: w, height: h, borderRadius: 44, overflow: 'hidden', background: colour.paper }}>{video}</div>
+          <div style={{ width: w, height: h, borderRadius: 44, overflow: 'hidden', background: colour.paper, position: 'relative' }}>
+            {video}
+            <div
+              style={{
+                position: 'absolute',
+                top: '-10%',
+                bottom: '-10%',
+                width: '35%',
+                left: `${interpolate(frame, [18, 52], [-60, 160], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.bezier(0.45, 0, 0.1, 1) })}%`,
+                transform: 'skewX(-18deg)',
+                background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent)',
+                pointerEvents: 'none',
+              }}
+            />
+          </div>
         </div>
       </AbsoluteFill>
     );
