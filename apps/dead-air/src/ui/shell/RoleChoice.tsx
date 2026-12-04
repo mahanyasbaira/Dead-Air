@@ -10,6 +10,7 @@ export function RoleChoice({ scenario, onChoose }: RoleChoiceProps) {
   return (
     <section className="run-roles" aria-labelledby="run-roles-title">
       <h2 id="run-roles-title" className="run-h">Choose your role</h2>
+      <p className="run-sentence">First time? Pick Booth, type a short note and press Send. Then press Next minute and watch when it reaches the other side.</p>
       <ul className="run-list">
         {scenario.roles.map((r) => (
           <li key={r.id} className="run-row">

@@ -37,11 +37,14 @@ export interface ReplayViewProps {
 }
 
 /** Copies text with the clipboard when there is one; calls `setFallback(true)` when it cannot. */
-function copyText(text: string, setFallback: (v: boolean) => void): void {
+function copyText(text: string, setFallback: (v: boolean) => void, onCopied?: () => void): void {
   const clip = typeof navigator === "undefined" ? undefined : navigator.clipboard;
   if (clip === undefined || typeof clip.writeText !== "function") return setFallback(true);
   clip.writeText(text).then(
-    () => setFallback(false),
+    () => {
+      setFallback(false);
+      onCopied?.();
+    },
     () => setFallback(true),
   );
 }
@@ -81,6 +84,8 @@ const STYLE = `
 .hs-hit { fill: transparent; stroke: none; }
 .hs-decision:focus-visible .hs-hit { stroke: var(--ink, #1A1916); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .hs-figure { margin: 0; }
+.hs-swipe { display: none; margin: 0 0 8px; font-size: 13px; line-height: 20px; color: var(--grey-1, #6B6861); }
+@media (max-width: 719px) { .hs-swipe { display: block; } }
 .hs-figure svg { display: block; overflow: visible; }
 .hs-frame > svg { width: 100%; max-width: var(--hs-w); min-width: calc(var(--hs-w) * 0.85); height: auto; }
 @media (max-width: 719px) { .hs-frame > svg { width: var(--hs-w); min-width: var(--hs-w); } }
@@ -200,10 +205,19 @@ export function ReplayView({ ledger, scenario, participants, names, formatTime, 
   const prompts = showPrompts ? scenario.discussionPrompts.slice(0, 3) : [];
   const frame = useMemo(() => axisFrame(layout, format), [layout, format]);
   const timelineRef = useRef<HTMLDetailsElement | null>(null);
+  const frameRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     // On a phone the diagram scrolls sideways, so the text timeline opens by default.
     const mq = typeof window === "undefined" || typeof window.matchMedia !== "function" ? null : window.matchMedia("(max-width: 719px)");
     if (mq?.matches === true && timelineRef.current !== null) timelineRef.current.open = true;
+    // On a phone, start the chart at the first role's lane: the senders, and any line that never arrived, sit to its right.
+    const box = frameRef.current;
+    const first = layout.lines.find((l) => l.kind === "role");
+    if (mq?.matches === true && box !== null && first !== undefined && box.scrollWidth > box.clientWidth) {
+      box.scrollLeft = Math.max(0, first.x - frame.minX - 72);
+    }
+    // Only on first paint; later scrolling is the reader's.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     if (fallback) fieldRef.current?.select();
@@ -211,9 +225,15 @@ export function ReplayView({ ledger, scenario, participants, names, formatTime, 
   useEffect(() => {
     if (linkFallback) linkFieldRef.current?.select();
   }, [linkFallback]);
-  const copySummary = (): void => copyText(summary, setFallback);
+  const [copied, setCopied] = useState<"summary" | "link" | null>(null);
+  useEffect(() => {
+    if (copied === null) return;
+    const t = setTimeout(() => setCopied(null), 2000);
+    return () => clearTimeout(t);
+  }, [copied]);
+  const copySummary = (): void => copyText(summary, setFallback, () => setCopied("summary"));
   const copyLink = (): void => {
-    if (shareUrl !== undefined) copyText(shareUrl, setLinkFallback);
+    if (shareUrl !== undefined) copyText(shareUrl, setLinkFallback, () => setCopied("link"));
   };
   const sentences = useMemo(() => {
     if (at === null) return [];
@@ -263,7 +283,8 @@ export function ReplayView({ ledger, scenario, participants, names, formatTime, 
       <style>{STYLE}</style>
       <div className="hs-main">
     <figure className="hs-figure">
-      <div className="hs-frame">
+      <p className="hs-swipe">Swipe the chart sideways to see every sender.</p>
+      <div className="hs-frame" ref={frameRef}>
       <svg
         role="group"
         aria-label={`Replay: ${scenario.title}`}
@@ -503,8 +524,8 @@ export function ReplayView({ ledger, scenario, participants, names, formatTime, 
         <div className="hs-facilitate hs-wide">
           <h3>Summary</h3>
           <p>{summary}</p>
-          <button type="button" onClick={copySummary}>
-            Copy summary
+          <button type="button" onClick={copySummary} aria-live="polite">
+            {copied === "summary" ? "Copied" : "Copy summary"}
           </button>
           {fallback ? (
             <textarea ref={fieldRef} readOnly rows={4} aria-label="Summary text" value={summary} onFocus={(e) => e.currentTarget.select()} />
@@ -534,8 +555,8 @@ export function ReplayView({ ledger, scenario, participants, names, formatTime, 
       ) : null}
       {shareUrl !== undefined ? (
         <div className="hs-facilitate hs-wide">
-          <button type="button" onClick={copyLink}>
-            Copy link
+          <button type="button" onClick={copyLink} aria-live="polite">
+            {copied === "link" ? "Link copied" : "Copy link"}
           </button>
           {linkFallback ? (
             <textarea ref={linkFieldRef} readOnly rows={3} aria-label="Link text" value={shareUrl} onFocus={(e) => e.currentTarget.select()} />

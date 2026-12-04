@@ -1839,3 +1839,12 @@ Remaining work is gated on the developer: Night Desk 1.3 (a) preview playthrough
 **Checks after the simulation, all exit 0:** `pnpm test` (boundaries ok, 295 files; kit 56 files / 280 tests; night-desk 45 / 269, including `App.flow.test.tsx`; dead-air 63 / 454; tooling 7 / 57), `pnpm typecheck`, `pnpm build` (assemble: ok), `pnpm check:boundaries` (ok, 295 files).
 
 Evidence: `docs/evidence/night-desk-1.3/simulated-2026-11-24/` (`LOG.md`, `01-start.png`, `02-night-start.png`, `03-after-first-choice.png`, `04-replay.png`).
+
+## Test totals (2026-12-04)
+
+Supersedes the 1,060 total in "Final task audit (2026-11-24)"; UI batches 1-5 and their review fixes added tests since.
+
+- `pnpm test` exit 0. Boundary check ok.
+- Kit (`packages/hindsight`) 309, Night Desk 325, Dead Air 566, tooling 77.
+- Total: 1,277 tests. No property failures.
+- `pnpm typecheck` and `pnpm build` exit 0.

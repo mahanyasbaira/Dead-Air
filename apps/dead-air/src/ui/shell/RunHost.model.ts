@@ -149,6 +149,6 @@ export const DISCARDED_LINE = "The saved run was discarded. This run will be sav
 /** Set to "1" when a drill has been ended, so a reload reopens its replay (consoles 1.7). */
 export const ENDED_KEY = "dead-air:run:ended";
 /** "Next minute" appears after this long with nothing arriving (consoles 4.8). */
-export const NEXT_MINUTE_AFTER_MS = 10_000;
+export const NEXT_MINUTE_AFTER_MS = 4_000;
 export const RESUMED_LINE = "Resumed your saved run.";
 export const TIME_LINE = "Time moves when a message arrives.";
