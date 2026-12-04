@@ -72,7 +72,7 @@ Run the two-device test in a real room, then put the guided night in front of ne
 TypeScript, React, Vite, Vitest, fast-check, Playwright, Remotion, Kiro.
 
 ## Third-party material
-IBM Plex fonts (SIL Open Font Licence). Demo video voices made with Kokoro-82M (Apache-2.0); the two people in the video are invented. No code from before the hackathon was reused; the first commit is Nov 15, 2026.
+IBM Plex fonts (SIL Open Font Licence). Demo video voices made with Dia-1.6B by Nari Labs (Apache-2.0); music and sound effects were synthesized for this video. The two people in the video are invented. No code from before the hackathon was reused; the first commit is Nov 15, 2026.
 
 ---
 

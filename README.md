@@ -70,7 +70,7 @@ Rules that must hold for every input are property tests (`*.prop.test.ts`, fast-
 
 ## Third-party material
 
-React, Vite, Vitest, fast-check, Playwright, Remotion; IBM Plex fonts (SIL Open Font Licence, `apps/night-desk/public/fonts/`); demo voices made with Kokoro-82M (Apache-2.0). No code from before the hackathon was reused; the first commit is Nov 15, 2026.
+React, Vite, Vitest, fast-check, Playwright, Remotion; IBM Plex fonts (SIL Open Font Licence, `apps/night-desk/public/fonts/`); demo voices made with Dia-1.6B by Nari Labs (Apache-2.0); music and sound effects synthesized for the video. No code from before the hackathon was reused; the first commit is Nov 15, 2026.
 
 ## Licence
 

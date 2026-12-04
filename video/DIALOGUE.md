@@ -2,7 +2,7 @@
 
 The Main cut is a conversation between two invented people: **Maya**, a new resident assistant the night before her
 first duty shift, and **Theo**, a second-year RA who built the kit. Every scenario, name and room is fictional.
-Voices: Kokoro-82M (Apache-2.0) on the GPU server, `af_heart` for Maya and `am_michael` for Theo; see `gpu/JOBS.md`.
+Voices: Dia-1.6B by Nari Labs (Apache-2.0), generated on the GPU server with one reference take so Theo and Maya keep the same voices; best take per scene chosen by a Whisper transcript match and a pitch check. Music and sound effects are synthesized from scratch by `audio/synth.py`.
 The lines live in `gpu/dialogue-lines.json`; `npm run narration` times them onto the edit and writes the captions.
 
 | Shot | Who | Line |
